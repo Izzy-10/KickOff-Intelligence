@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KickOff Mzansi</title>
+<meta name="claude:search" content="Football league app for South African grassroots clubs. Browse a demo league table, fixtures, club pages and AI match previews, and save your own score predictions. Dark and gold design, built mobile first. Similar to a local league tracker or fan predictions app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="flag" role="presentation"></div>
+<div class="w">
+<header>
+<a class="brand" href="index.html">KickOff <b>Mzansi</b></a>
+<div class="crumb" id="crumb"></div>
+</header>
+<main id="app"></main>
+<footer>
+<p>Results are sent by league admins and club managers on WhatsApp. A result counts once it is verified. This pilot league uses sample teams.</p>
+<p>Made by <a href="https://izzy-10.github.io">Izzy</a></p>
+</footer>
+</div>
+<script>
+const DB_URL="https://kickoff-mzansi-default-rtdb.firebaseio.com";
+let LG={n:"eThekwini Demo League",prov:"KwaZulu-Natal",city:"eThekwini",dist:"Durban townships"};
+let T={},R=[],F=[],loaded=false,P={};
+try{P=JSON.parse(localStorage.getItem("km-picks")||"{}")}catch(e){P={}}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm=k=>esc(T[k]||k);
+const dt=m=>esc(m.date||(m.at?new Date(m.at).toLocaleDateString("en-ZA",{day:"numeric",month:"short"}):""));
+const V=m=>m.status==="verified";
+const played=m=>m.hs!=null;
+const DEMO={"league":{"info":{"n":"eThekwini Demo League","prov":"KwaZulu-Natal","city":"eThekwini","dist":"Durban townships"},"teams":{"umz":"Umlazi Rovers","kwa":"KwaMashu Stars","ina":"Inanda United","cha":"Chatsworth City","lam":"Lamontville Lions","cle":"Clermont FC"}},"results":{"d1":{"home":"umz","away":"kwa","hs":2,"as":1,"status":"verified","date":"Sat 5 Dec","at":1764900000000,"g":"Mkhize 12’ and 67’, Dlamini 40’"},"d2":{"home":"ina","away":"cha","hs":0,"as":0,"status":"verified","date":"Sat 5 Dec","at":1764900100000},"d3":{"home":"lam","away":"cle","hs":3,"as":2,"status":"verified","date":"Sun 6 Dec","at":1764990000000,"g":"Zulu 8’ and 55’, Ndlovu 80’, Cele 30’, Buthelezi 71’"},"d4":{"home":"kwa","away":"ina","hs":1,"as":0,"status":"verified","date":"Sat 12 Dec","at":1765500000000,"g":"Ngcobo 58’"},"d5":{"home":"cha","away":"umz","hs":1,"as":1,"status":"pending","date":"Sat 12 Dec","at":1765500100000},"d6":{"home":"cle","away":"lam","hs":2,"as":2,"status":"verified","date":"Sun 13 Dec","at":1765590000000,"g":"Sithole 19’, Mthembu 44’, Zulu 61’, Cele 88’"}},"fixtures":{"f1":{"home":"umz","away":"ina","date":"Sat 2 Jan","pv":"Umlazi Rovers have won two of their last three at home, and their front line is scoring early. Inanda United are hard to break down, so expect a tight first half. Lean: a narrow home win."},"f2":{"home":"kwa","away":"cha","date":"Sat 2 Jan","pv":"KwaMashu Stars are on a winning run and Chatsworth City have only one win in three. Stars should control the middle of the pitch. Lean: a home win by one or two goals."},"f3":{"home":"lam","away":"cle","date":"Sun 3 Jan","pv":"These two drew 2-2 and scored seven goals between them last time. Neither defence looks settled, so expect goals at both ends. Lean: another draw or a one-goal game."}}};
+let demo=false;
+function apply(l,r,f){if(l&&l.info)LG=Object.assign(LG,l.info);T=(l&&l.teams)||{};R=Object.entries(r||{}).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>(b.at||0)-(a.at||0));F=Object.entries(f||{}).map(([id,v])=>Object.assign({id},v))}
+async function load(){
+try{const g=p=>fetch(DB_URL+"/"+p+".json").then(x=>{if(!x.ok)throw new Error(x.status);return x.json()});
+const[l,r,f]=await Promise.all([g("league"),g("results"),g("fixtures")]);apply(l,r,f);demo=false}
+catch(e){console.error("Live data unavailable",e);apply(DEMO.league,DEMO.results,DEMO.fixtures);demo=true}
+loaded=true;const a=document.activeElement;if(!(a&&a.tagName==="INPUT"))go(false)}
+function stats(){const r={};for(const k in T)r[k]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
+R.filter(V).forEach(m=>{const a=+m.hs,b=+m.as,H=r[m.home],A=r[m.away];if(!H||!A)return;H.p++;A.p++;H.gf+=a;H.ga+=b;A.gf+=b;A.ga+=a;
+if(a>b){H.w++;H.pts+=3;A.l++}else if(a<b){A.w++;A.pts+=3;H.l++}else{H.d++;A.d++;H.pts++;A.pts++}});return r}
+function mrow(m){const r=played(m)?m.hs+" - "+m.as:"v";
+const tag=played(m)?(V(m)?'<span class="ok">Verified</span>':(m.status==="disputed"?"Disputed":"Awaiting confirmation")):"Predictions open";
+return '<a class="mr" href="#match-'+esc(m.id)+'"><span>'+nm(m.home)+'</span><b>'+r+'</b><span>'+nm(m.away)+'</span><small>'+dt(m)+' | '+tag+'</small></a>'}
+function league(){
+if(!loaded)return '<p class="sub">Loading the league...</p>';
+const ks=Object.keys(T);if(!ks.length)return '<h1>'+esc(LG.n)+'</h1><div class="card"><p>No teams yet. The league admin can add them to get started.</p></div>';
+const r=stats();ks.sort((x,y)=>r[y].pts-r[x].pts||(r[y].gf-r[y].ga)-(r[x].gf-r[x].ga)||r[y].gf-r[x].gf);
+const rows=ks.map(k=>{const s=r[k];return '<tr><td><a href="#club-'+esc(k)+'">'+nm(k)+'</a></td><td>'+s.p+'</td><td>'+s.w+'</td><td>'+s.d+'</td><td>'+s.l+'</td><td>'+(s.gf-s.ga)+'</td><td class="pts">'+s.pts+'</td></tr>'}).join("");
+const up=F.filter(m=>!played(m)),done=R.filter(played);
+const note=demo?'<div class="card"><small>Showing sample data. Live results appear here once the league database is connected.</small></div>':'';
+return '<h1>'+esc(LG.n)+'</h1><p class="sub">Only verified results count towards the table.</p>'+note+'<h2>Table</h2><div class="tw"><table><thead><tr><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div><h2>Next up</h2>'+(up.map(mrow).join("")||'<p class="sub">No fixtures yet.</p>')+'<h2>Results</h2>'+(done.map(mrow).join("")||'<p class="sub">No results yet. Send the first one on WhatsApp.</p>')}
+function club(k){if(!loaded||!T[k])return league();const s=stats()[k],ms=F.concat(R).filter(m=>m.home===k||m.away===k);
+const fm=R.filter(m=>V(m)&&(m.home===k||m.away===k)).reverse().slice(-5).map(m=>{const me=m.home===k?+m.hs:+m.as,o=m.home===k?+m.as:+m.hs;return me>o?"W":me<o?"L":"D"});
+return '<a class="back" href="#league">Back to league</a><h1>'+nm(k)+'</h1><p class="sub">'+esc(LG.city)+'</p><div class="form" aria-label="Recent form">'+fm.map(f=>'<i class="'+f+'">'+f+'</i>').join("")+'</div><div class="card"><h3>Season so far</h3><p>Played '+s.p+', won '+s.w+', drawn '+s.d+', lost '+s.l+'. Goals '+s.gf+' for, '+s.ga+' against, '+s.pts+' points.</p></div><h2>Matches</h2>'+ms.map(mrow).join("")}
+function match(id){const m=R.find(x=>x.id===id)||F.find(x=>x.id===id);if(!m)return league();
+let b='<a class="back" href="#league">Back to league</a>';
+if(played(m)){b+='<div class="score"><div class="t"><span>'+nm(m.home)+'</span><span class="n">'+m.hs+' - '+m.as+'</span><span>'+nm(m.away)+'</span></div>'+(m.g?'<p>'+esc(m.g)+'</p>':'')+'<p>'+(V(m)?"Verified result":"Not yet verified")+'</p><div class="wm">KickOff Mzansi</div></div><p class="sub" style="margin-top:12px">Screenshot this card to share it on WhatsApp or TikTok.</p>'}
+else{const p=P[id];b+='<h1>'+nm(m.home)+' v '+nm(m.away)+'</h1><p class="sub">'+dt(m)+'</p>'+(m.pv?'<div class="card"><h3>AI preview</h3><p>'+esc(m.pv)+'</p><small>Sample text. Live previews will use real form and head-to-head data.</small></div>':'')+'<div class="card"><h3>Your prediction</h3><div class="pr"><input id="ph" type="number" min="0" max="20" inputmode="numeric" aria-label="'+nm(m.home)+' goals" value="'+(p?p[0]:"")+'"><span>-</span><input id="pa" type="number" min="0" max="20" inputmode="numeric" aria-label="'+nm(m.away)+' goals" value="'+(p?p[1]:"")+'"><button onclick="sv(\''+esc(id)+'\')">Save prediction</button></div><p id="pm" aria-live="polite">'+(p?"Saved: "+p[0]+" - "+p[1]:"")+'</p></div>'}
+return b}
+function sv(id){const h=document.getElementById("ph").value,a=document.getElementById("pa").value,o=document.getElementById("pm");
+if(h===""||a===""){o.className="err";o.textContent="Enter goals for both teams first.";return}
+P[id]=[+h,+a];try{localStorage.setItem("km-picks",JSON.stringify(P))}catch(e){}
+o.className="ok";o.textContent="Saved: "+h+" - "+a}
+function go(sc){const h=location.hash.slice(1),el=document.getElementById("app");
+document.getElementById("crumb").textContent=LG.prov+" > "+LG.city+" > "+LG.dist;
+el.innerHTML=h.startsWith("club-")?club(h.slice(5)):h.startsWith("match-")?match(h.slice(6)):league();if(sc!==false)window.scrollTo(0,0)}
+window.addEventListener("hashchange",()=>go());go();load();setInterval(load,30000);
+</script>
+</body>
+</html>
