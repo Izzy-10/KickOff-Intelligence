@@ -40,3 +40,8 @@ Made by Izzy, https://izzy-10.github.io
 - `api/whatsapp.js`, `seed.json`, `database.rules.json` for the bot and database
 
 Still to add: a social share image (1200x630 PNG), `sitemap.xml` once you have your final domain, and PNG app icons (192 and 512) for installing on Android.
+
+## Menu and themes
+
+- The menu has six colour themes (red, blue, white, green, black, yellow) plus the default flag colours. The choice is saved on each visitor's phone.
+- The menu links to `KickOff-Intelligence/index.html`. Copy your KickOff-Intelligence folder (its `index.html` and `README.md`) into the root of this project so that path works. If that app calls an `/api/...` proxy function, copy that function into this project's `api/` folder too, and add its environment variables in Vercel.
