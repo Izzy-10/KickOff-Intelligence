@@ -20,6 +20,8 @@ module.exports = async (req, res) => {
   const f = await get(`fixtures/${fid}`);
   if (!f || f.hs != null) return res.status(404).json({ error: "This match is no longer open for predictions." });
 
+  if (f.ko && Date.now() >= f.ko) return res.status(403).json({ error: "Predictions closed at kickoff." });
+
   await put(`predictions/${fid}/${id}`, { n: nick, h, a, home: f.home, away: f.away, at: Date.now() });
   return res.json({ ok: true });
 };

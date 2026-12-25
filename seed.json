@@ -80,19 +80,25 @@
       "home": "umz",
       "away": "ina",
       "date": "Sat 2 Jan",
-      "pv": "Umlazi Rovers have won two of their last three at home, and their front line is scoring early. Inanda United are hard to break down, so expect a tight first half. Lean: a narrow home win."
+      "pv": "Umlazi Rovers have won two of their last three at home, and their front line is scoring early. Inanda United are hard to break down, so expect a tight first half. Lean: a narrow home win.",
+      "time": "15:00",
+      "ko": 1798894800000
     },
     "f2": {
       "home": "kwa",
       "away": "cha",
       "date": "Sat 2 Jan",
-      "pv": "KwaMashu Stars are on a winning run and Chatsworth City have only one win in three. Stars should control the middle of the pitch. Lean: a home win by one or two goals."
+      "pv": "KwaMashu Stars are on a winning run and Chatsworth City have only one win in three. Stars should control the middle of the pitch. Lean: a home win by one or two goals.",
+      "time": "17:00",
+      "ko": 1798902000000
     },
     "f3": {
       "home": "lam",
       "away": "cle",
       "date": "Sun 3 Jan",
-      "pv": "These two drew 2-2 and scored seven goals between them last time. Neither defence looks settled, so expect goals at both ends. Lean: another draw or a one-goal game."
+      "pv": "These two drew 2-2 and scored seven goals between them last time. Neither defence looks settled, so expect goals at both ends. Lean: another draw or a one-goal game.",
+      "time": "15:00",
+      "ko": 1798981200000
     }
   },
   "clubs": {

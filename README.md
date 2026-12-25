@@ -80,9 +80,10 @@ It adds a floating Menu button at the top right and doesn't change your app's ow
 
 Only numbers in `ADMIN_NUMBERS` can use these:
 
-- `FIXTURE umz v ina Sat 2 Jan` adds a fixture (club codes or full names work) and writes an AI preview straight away.
+- `FIXTURE umz v ina Sat 2 Jan 15:00` adds a fixture (club codes or full names work) and writes an AI preview straight away.
 - `FIXTURES` lists upcoming fixtures with their codes.
 - `PREVIEW f1abc` rewrites the AI preview for a fixture, for example after new results come in.
+- `RESCHEDULE f1abc Sat 9 Jan 15:00` changes the date or time, for example after a postponement.
 - `CANCEL f1abc` removes a fixture.
 - When a result is sent for a fixture's two teams, that fixture leaves "Next up" automatically.
 - `MANAGER umz 27712345678` links a club manager, as before.
@@ -95,5 +96,9 @@ The AI preview uses only verified results (each team's last five and the head-to
 - `api/leaderboard.js` scores every prediction against the first verified result for the same two teams that came after it: 3 points for the exact score, 1 point for the right result (win, draw or loss).
 - The leaderboard page is `league.html#leaderboard`, and it is in the menu. Only nicknames and points are shown. Nobody sees anyone else's picks.
 - A fan is identified by a random code stored on their phone, so clearing site data or switching phones starts them fresh. There is no login yet.
-- A fixture closes for predictions the moment a result is sent for it, because the fixture leaves "Next up". There is no kickoff time yet, so tell fans to predict before the game.
+- Predictions lock automatically at kickoff, using the time in the `FIXTURE` command (South African time, 24-hour). The server rejects late picks, so changing a phone's clock doesn't help. A fixture added without a time never locks by itself, and the bot says so. A fixture also closes when its result is sent.
 - Paste the updated `database.rules.json` again.
+
+## Kickoff times
+
+Format: `Sat 2 Jan 15:00`. The weekday must match the date and the bot checks it, so a wrong day or month is caught. The year is worked out automatically: dates already past this year roll into next year, and a kickoff time that has already passed is refused.

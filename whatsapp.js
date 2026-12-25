@@ -17,6 +17,31 @@ const dbPatch = async (p, v) => fetch(dbUrl(p), { method: "PATCH", body: JSON.st
 const dbDelete = async (p) => fetch(dbUrl(p), { method: "DELETE" });
 const codes = (t) => Object.entries(t).map(([k, v]) => `${k} = ${v}`).join("\n");
 
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const cap = (w) => w[0].toUpperCase() + w.slice(1).toLowerCase();
+
+// Reads "Sat 2 Jan 15:00" (South African time, UTC+2). The time is optional.
+function parseKickoff(text) {
+  const m = text.trim().match(/^([a-z]{3})[a-z]*\s+(\d{1,2})\s+([a-z]{3})[a-z]*(?:\s+(\d{1,2})[:h.](\d{2}))?$/i);
+  const bad = { error: "I couldn't read the date. Use a format like: Sat 2 Jan 15:00" };
+  if (!m) return bad;
+  const wd = m[1].toLowerCase(), mon = MONTHS[m[3].toLowerCase()], day = +m[2];
+  if (!DAYS.includes(wd) || mon === undefined) return bad;
+  const hasTime = m[4] !== undefined, hh = hasTime ? +m[4] : 0, mi = hasTime ? +m[5] : 0;
+  if (hh > 23 || mi > 59) return { error: "That time doesn't look right. Use 24-hour time, like 15:00." };
+  const sa = new Date(Date.now() + 2 * 3600e3);
+  let year = sa.getUTCFullYear();
+  if (Date.UTC(year, mon, day) < Date.UTC(year, sa.getUTCMonth(), sa.getUTCDate())) year += 1;
+  const d = new Date(Date.UTC(year, mon, day));
+  if (d.getUTCMonth() !== mon || d.getUTCDate() !== day) return { error: "That date doesn't exist." };
+  if (DAYS[d.getUTCDay()] !== wd) return { error: `${day} ${cap(m[3])} ${year} is a ${DAY_NAMES[d.getUTCDay()]}, not a ${cap(m[1])}. Check the date.` };
+  const out = { date: `${cap(m[1])} ${day} ${cap(m[3])}` };
+  if (hasTime) { out.time = `${String(hh).padStart(2, "0")}:${String(mi).padStart(2, "0")}`; out.ko = Date.UTC(year, mon, day, hh - 2, mi); }
+  return out;
+}
+
 async function makePreview(home, away, teams) {
   if (!process.env.AI_API_KEY || !process.env.AI_MODEL) return null;
   try {
@@ -106,11 +131,16 @@ async function handleText(from, text) {
     if (!ADMINS.includes(from)) return reply(from, "Only league admins can add fixtures.");
     const home = findTeam(fx[1], teams), away = findTeam(fx[2], teams);
     if (!home || !away || home === away) return reply(from, `I couldn't match those teams. Club codes:\n${codes(teams)}`);
-    const id = "f" + Date.now().toString(36), date = fx[3].trim().slice(0, 30);
-    await dbPut(`fixtures/${id}`, { home, away, date });
+    const k = parseKickoff(fx[3]);
+    if (k.error) return reply(from, k.error);
+    if (k.ko && k.ko < Date.now()) return reply(from, "That kickoff time has already passed.");
+    const id = "f" + Date.now().toString(36);
+    await dbPut(`fixtures/${id}`, { home, away, ...k });
     const pv = await makePreview(home, away, teams);
     if (pv) await dbPatch(`fixtures/${id}`, { pv });
-    return reply(from, `Fixture added: ${teams[home]} v ${teams[away]}, ${date}.\nCode: ${id}\n${pv ? "AI preview written." : `No AI preview yet. Send PREVIEW ${id} to try again.`}`);
+    const when = `${k.date}${k.time ? " " + k.time : ""}`;
+    const lock = k.ko ? "Predictions lock at kickoff." : `No kickoff time, so predictions won't lock by themselves. Add one: RESCHEDULE ${id} ${k.date} 15:00`;
+    return reply(from, `Fixture added: ${teams[home]} v ${teams[away]}, ${when}.\nCode: ${id}\n${lock}\n${pv ? "AI preview written." : `No AI preview yet. Send PREVIEW ${id} to try again.`}`);
   }
 
   const pm = cmd.match(/^preview\s+(\w+)$/i);
@@ -124,6 +154,18 @@ async function handleText(from, text) {
     return reply(from, `Preview updated for ${teams[f.home]} v ${teams[f.away]}.`);
   }
 
+  const rs = cmd.match(/^reschedule\s+(\w+)\s+(.+)$/i);
+  if (rs) {
+    if (!ADMINS.includes(from)) return reply(from, "Only league admins can reschedule fixtures.");
+    const f = await dbGet(`fixtures/${rs[1]}`);
+    if (!f) return reply(from, `I can't find fixture ${rs[1]}. Send FIXTURES to see the codes.`);
+    const k = parseKickoff(rs[2]);
+    if (k.error) return reply(from, k.error);
+    if (k.ko && k.ko < Date.now()) return reply(from, "That kickoff time has already passed.");
+    await dbPatch(`fixtures/${rs[1]}`, { date: k.date, time: k.time || null, ko: k.ko || null });
+    return reply(from, `Rescheduled: ${teams[f.home]} v ${teams[f.away]}, ${k.date}${k.time ? " " + k.time : ""}.`);
+  }
+
   const cm = cmd.match(/^cancel\s+(\w+)$/i);
   if (cm) {
     if (!ADMINS.includes(from)) return reply(from, "Only league admins can cancel fixtures.");
@@ -135,8 +177,8 @@ async function handleText(from, text) {
 
   if (/^fixtures$/i.test(cmd)) {
     if (!ADMINS.includes(from)) return reply(from, "Only league admins can list fixtures.");
-    const list = Object.entries((await dbGet("fixtures")) || {}).map(([id, f]) => `${id}: ${teams[f.home]} v ${teams[f.away]}, ${f.date}`);
-    return reply(from, list.length ? list.join("\n") : "No upcoming fixtures. Add one: FIXTURE umz v ina Sat 2 Jan");
+    const list = Object.entries((await dbGet("fixtures")) || {}).map(([id, f]) => `${id}: ${teams[f.home]} v ${teams[f.away]}, ${f.date}${f.time ? " " + f.time : ""}`);
+    return reply(from, list.length ? list.join("\n") : "No upcoming fixtures. Add one: FIXTURE umz v ina Sat 2 Jan 15:00");
   }
 
   const c = cmd.match(/^(confirm|dispute)\s+(\w+)$/i);
@@ -158,7 +200,7 @@ async function handleText(from, text) {
 
   const m = cmd.match(/^(?:result\s+)?(.+?)\s+(\d{1,2})\s*[-:]\s*(\d{1,2})\s+(.+)$/i);
   if (!m) {
-    return reply(from, "KickOff Mzansi score bot.\nSend a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX\nAdmins add a fixture with: FIXTURE umz v ina Sat 2 Jan (also FIXTURES, PREVIEW <code>, CANCEL <code>)");
+    return reply(from, "KickOff Mzansi score bot.\nSend a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX\nAdmins add a fixture with: FIXTURE umz v ina Sat 2 Jan 15:00 (also FIXTURES, PREVIEW <code>, RESCHEDULE <code> Sat 9 Jan 15:00, CANCEL <code>)");
   }
   const home = findTeam(m[1], teams), away = findTeam(m[4], teams);
   if (!home || !away || home === away) {
