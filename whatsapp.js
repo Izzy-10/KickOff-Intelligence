@@ -58,13 +58,16 @@ async function handleText(from, text) {
   if (c) {
     const id = c[2], res = await dbGet(`results/${id}`);
     if (!res) return reply(from, `I can't find result ${id}. Check the code and try again.`);
+    const priv = (await dbGet(`private/${id}`)) || {};
     if (c[1].toLowerCase() === "dispute") {
-      await dbPatch(`results/${id}`, { status: "disputed", disputedBy: me });
+      await dbPatch(`results/${id}`, { status: "disputed" });
+      await dbPatch(`private/${id}`, { disputedBy: me });
       return reply(from, `Result ${id} is marked as disputed. The league admin will check it.`);
     }
     if (res.status === "verified") return reply(from, `Result ${id} is already verified.`);
-    if (res.by === me) return reply(from, "A different person must confirm this result, such as the other team's manager.");
-    await dbPatch(`results/${id}`, { status: "verified", confirmedBy: me });
+    if (priv.by === me) return reply(from, "A different person must confirm this result, such as the other team's manager.");
+    await dbPatch(`results/${id}`, { status: "verified" });
+    await dbPatch(`private/${id}`, { confirmedBy: me });
     return reply(from, `Verified. ${teams[res.home]} ${res.hs} - ${res.as} ${teams[res.away]} now counts towards the table.`);
   }
 
@@ -79,9 +82,10 @@ async function handleText(from, text) {
   const id = "r" + Date.now().toString(36);
   const trusted = ADMINS.includes(from);
   await dbPut(`results/${id}`, {
-    home, away, hs: +m[2], as: +m[3], by: me,
+    home, away, hs: +m[2], as: +m[3],
     status: trusted ? "verified" : "pending", at: Date.now(),
   });
+  await dbPut(`private/${id}`, { by: me });
   return reply(from, trusted
     ? `Saved and verified: ${teams[home]} ${m[2]} - ${m[3]} ${teams[away]}.`
     : `Saved: ${teams[home]} ${m[2]} - ${m[3]} ${teams[away]}.\nTo get the Verified badge, the other team's manager or the admin must reply:\nCONFIRM ${id}`);
