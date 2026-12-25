@@ -131,3 +131,4 @@ input:not([type=checkbox]),textarea,select{width:100%;padding:11px;font:400 16px
 textarea{resize:vertical}
 label.chk{display:flex;gap:10px;align-items:flex-start;color:var(--tx);font-size:15px;margin-top:16px}
 label.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+tr.me{background:var(--line)}

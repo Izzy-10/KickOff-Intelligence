@@ -21,6 +21,7 @@
     ["Home", base + "index.html", false],
     ["Demo league", base + "league.html", false],
     ["KickOff Intelligence (AI predictor)", "index.html", true],
+    ["Fan leaderboard", base + "league.html#leaderboard", false],
     ["How it works", base + "index.html#how", false],
     ["Join the pilot", base + "index.html#join", false],
     ["Privacy", base + "privacy.html", false]

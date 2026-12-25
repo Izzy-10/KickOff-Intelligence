@@ -88,3 +88,12 @@ Only numbers in `ADMIN_NUMBERS` can use these:
 - `MANAGER umz 27712345678` links a club manager, as before.
 
 The AI preview uses only verified results (each team's last five and the head-to-head), so it never invents facts. Set `AI_API_KEY` and `AI_MODEL` in Vercel. `AI_BASE_URL` defaults to the Anthropic API. If your IBM Granite layer is Anthropic-compatible, put its address in `AI_BASE_URL` and its model name in `AI_MODEL`. Without these settings, fixtures still save and the preview is skipped.
+
+## Fan leaderboard
+
+- Fans save a prediction with a nickname on any upcoming match. It is sent to `api/predict.js` and stored under `predictions/` in Firebase, which nobody can read from a browser.
+- `api/leaderboard.js` scores every prediction against the first verified result for the same two teams that came after it: 3 points for the exact score, 1 point for the right result (win, draw or loss).
+- The leaderboard page is `league.html#leaderboard`, and it is in the menu. Only nicknames and points are shown. Nobody sees anyone else's picks.
+- A fan is identified by a random code stored on their phone, so clearing site data or switching phones starts them fresh. There is no login yet.
+- A fixture closes for predictions the moment a result is sent for it, because the fixture leaves "Next up". There is no kickoff time yet, so tell fans to predict before the game.
+- Paste the updated `database.rules.json` again.
