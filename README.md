@@ -75,3 +75,16 @@ It adds a floating Menu button at the top right and doesn't change your app's ow
 2. **Change data (teams, fixtures, results):** use the WhatsApp bot, or edit it in the Firebase console, Realtime Database, Data tab. No redeploy is needed.
 3. **Change a secret or setting:** Vercel, Settings, Environment Variables, then redeploy.
 4. **Test first:** open a branch, push it, and Vercel gives you a preview link before you touch the live site.
+
+## Admin commands on WhatsApp
+
+Only numbers in `ADMIN_NUMBERS` can use these:
+
+- `FIXTURE umz v ina Sat 2 Jan` adds a fixture (club codes or full names work) and writes an AI preview straight away.
+- `FIXTURES` lists upcoming fixtures with their codes.
+- `PREVIEW f1abc` rewrites the AI preview for a fixture, for example after new results come in.
+- `CANCEL f1abc` removes a fixture.
+- When a result is sent for a fixture's two teams, that fixture leaves "Next up" automatically.
+- `MANAGER umz 27712345678` links a club manager, as before.
+
+The AI preview uses only verified results (each team's last five and the head-to-head), so it never invents facts. Set `AI_API_KEY` and `AI_MODEL` in Vercel. `AI_BASE_URL` defaults to the Anthropic API. If your IBM Granite layer is Anthropic-compatible, put its address in `AI_BASE_URL` and its model name in `AI_MODEL`. Without these settings, fixtures still save and the preview is skipped.
