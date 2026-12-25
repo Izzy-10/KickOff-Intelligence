@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KickOff Mzansi</title>
 <meta name="claude:search" content="Football league app for South African grassroots clubs. Browse a demo league table, fixtures, club pages and AI match previews, and save your own score predictions. Dark and gold design, built mobile first. Similar to a local league tracker or fan predictions app.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,12 +16,13 @@
 <div class="flag" role="presentation"></div>
 <div class="w">
 <header>
-<a class="brand" href="index.html">KickOff <b>Mzansi</b></a>
+<div class="bar"><a class="brand" href="index.html">KickOff <b>Mzansi</b></a><details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="index.html">Home</a><a href="league.html" aria-current="page">Demo league</a><a href="index.html#how">How it works</a><a href="index.html#join">Join the pilot</a><a href="privacy.html">Privacy</a></nav></details></div>
 <div class="crumb" id="crumb"></div>
 </header>
 <main id="app"></main>
 <footer>
 <p>Results are sent by league admins and club managers on WhatsApp. A result counts once it is verified. This pilot league uses sample teams.</p>
+<p><a href="privacy.html">Privacy</a></p>
 <p>Made by <a href="https://izzy-10.github.io">Izzy</a></p>
 </footer>
 </div>
@@ -71,5 +75,6 @@ document.getElementById("crumb").textContent=LG.prov+" > "+LG.city+" > "+LG.dist
 el.innerHTML=h.startsWith("club-")?club(h.slice(5)):h.startsWith("match-")?match(h.slice(6)):league();if(sc!==false)window.scrollTo(0,0)}
 window.addEventListener("hashchange",()=>go());go();load();setInterval(load,30000);
 </script>
+<script src="site.js"></script>
 </body>
 </html>

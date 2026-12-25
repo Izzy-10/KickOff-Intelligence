@@ -31,3 +31,12 @@ Landing page (`index.html`), live league site (`league.html`, styled by `style.c
 - Until the database is connected, the league page shows sample data with a note saying so. If you still see that note after setup, check `DB_URL` in `league.html`, that the rules were published, and the browser console for the error.
 
 Made by Izzy, https://izzy-10.github.io
+
+## Files
+
+- `index.html` landing page, `league.html` live league, `privacy.html` POPIA privacy notice, `404.html` not-found page
+- `style.css` shared theme, `site.js` menu behaviour, `favicon.svg` and `manifest.webmanifest` for the icon and installable app
+- `robots.txt`, `vercel.json` (security headers), `.gitignore` (keeps your `.env` secrets out of GitHub)
+- `api/whatsapp.js`, `seed.json`, `database.rules.json` for the bot and database
+
+Still to add: a social share image (1200x630 PNG), `sitemap.xml` once you have your final domain, and PNG app icons (192 and 512) for installing on Android.
