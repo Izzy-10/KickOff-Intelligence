@@ -1,19 +1,143 @@
 {
   "league": {
-    "info": { "n": "eThekwini Demo League", "prov": "KwaZulu-Natal", "city": "eThekwini", "dist": "Durban townships" },
-    "teams": { "umz": "Umlazi Rovers", "kwa": "KwaMashu Stars", "ina": "Inanda United", "cha": "Chatsworth City", "lam": "Lamontville Lions", "cle": "Clermont FC" }
+    "info": {
+      "n": "eThekwini Demo League",
+      "prov": "KwaZulu-Natal",
+      "city": "eThekwini",
+      "dist": "Durban townships"
+    },
+    "teams": {
+      "umz": "Umlazi Rovers",
+      "kwa": "KwaMashu Stars",
+      "ina": "Inanda United",
+      "cha": "Chatsworth City",
+      "lam": "Lamontville Lions",
+      "cle": "Clermont FC"
+    }
   },
   "results": {
-    "d1": { "home": "umz", "away": "kwa", "hs": 2, "as": 1, "status": "verified", "date": "Sat 5 Dec", "at": 1764900000000, "g": "Mkhize 12’ and 67’, Dlamini 40’" },
-    "d2": { "home": "ina", "away": "cha", "hs": 0, "as": 0, "status": "verified", "date": "Sat 5 Dec", "at": 1764900100000 },
-    "d3": { "home": "lam", "away": "cle", "hs": 3, "as": 2, "status": "verified", "date": "Sun 6 Dec", "at": 1764990000000, "g": "Zulu 8’ and 55’, Ndlovu 80’, Cele 30’, Buthelezi 71’" },
-    "d4": { "home": "kwa", "away": "ina", "hs": 1, "as": 0, "status": "verified", "date": "Sat 12 Dec", "at": 1765500000000, "g": "Ngcobo 58’" },
-    "d5": { "home": "cha", "away": "umz", "hs": 1, "as": 1, "status": "pending", "date": "Sat 12 Dec", "at": 1765500100000 },
-    "d6": { "home": "cle", "away": "lam", "hs": 2, "as": 2, "status": "verified", "date": "Sun 13 Dec", "at": 1765590000000, "g": "Sithole 19’, Mthembu 44’, Zulu 61’, Cele 88’" }
+    "d1": {
+      "home": "umz",
+      "away": "kwa",
+      "hs": 2,
+      "as": 1,
+      "status": "verified",
+      "date": "Sat 5 Dec",
+      "at": 1764900000000,
+      "g": "Mkhize 12’ and 67’, Dlamini 40’"
+    },
+    "d2": {
+      "home": "ina",
+      "away": "cha",
+      "hs": 0,
+      "as": 0,
+      "status": "verified",
+      "date": "Sat 5 Dec",
+      "at": 1764900100000
+    },
+    "d3": {
+      "home": "lam",
+      "away": "cle",
+      "hs": 3,
+      "as": 2,
+      "status": "verified",
+      "date": "Sun 6 Dec",
+      "at": 1764990000000,
+      "g": "Zulu 8’ and 55’, Ndlovu 80’, Cele 30’, Buthelezi 71’"
+    },
+    "d4": {
+      "home": "kwa",
+      "away": "ina",
+      "hs": 1,
+      "as": 0,
+      "status": "verified",
+      "date": "Sat 12 Dec",
+      "at": 1765500000000,
+      "g": "Ngcobo 58’"
+    },
+    "d5": {
+      "home": "cha",
+      "away": "umz",
+      "hs": 1,
+      "as": 1,
+      "status": "pending",
+      "date": "Sat 12 Dec",
+      "at": 1765500100000
+    },
+    "d6": {
+      "home": "cle",
+      "away": "lam",
+      "hs": 2,
+      "as": 2,
+      "status": "verified",
+      "date": "Sun 13 Dec",
+      "at": 1765590000000,
+      "g": "Sithole 19’, Mthembu 44’, Zulu 61’, Cele 88’"
+    }
   },
   "fixtures": {
-    "f1": { "home": "umz", "away": "ina", "date": "Sat 2 Jan", "pv": "Umlazi Rovers have won two of their last three at home, and their front line is scoring early. Inanda United are hard to break down, so expect a tight first half. Lean: a narrow home win." },
-    "f2": { "home": "kwa", "away": "cha", "date": "Sat 2 Jan", "pv": "KwaMashu Stars are on a winning run and Chatsworth City have only one win in three. Stars should control the middle of the pitch. Lean: a home win by one or two goals." },
-    "f3": { "home": "lam", "away": "cle", "date": "Sun 3 Jan", "pv": "These two drew 2-2 and scored seven goals between them last time. Neither defence looks settled, so expect goals at both ends. Lean: another draw or a one-goal game." }
+    "f1": {
+      "home": "umz",
+      "away": "ina",
+      "date": "Sat 2 Jan",
+      "pv": "Umlazi Rovers have won two of their last three at home, and their front line is scoring early. Inanda United are hard to break down, so expect a tight first half. Lean: a narrow home win."
+    },
+    "f2": {
+      "home": "kwa",
+      "away": "cha",
+      "date": "Sat 2 Jan",
+      "pv": "KwaMashu Stars are on a winning run and Chatsworth City have only one win in three. Stars should control the middle of the pitch. Lean: a home win by one or two goals."
+    },
+    "f3": {
+      "home": "lam",
+      "away": "cle",
+      "date": "Sun 3 Jan",
+      "pv": "These two drew 2-2 and scored seven goals between them last time. Neither defence looks settled, so expect goals at both ends. Lean: another draw or a one-goal game."
+    }
+  },
+  "clubs": {
+    "umz": {
+      "about": "Umlazi Rovers play on Saturday afternoons and are known for fast starts and loud supporters.",
+      "ground": "Umlazi Community Ground",
+      "founded": "2008",
+      "colours": "Red and white",
+      "social": "Facebook: Umlazi Rovers FC",
+      "squad": [
+        {
+          "n": "Sipho M",
+          "pos": "GK",
+          "no": "1"
+        },
+        {
+          "n": "Thabo D",
+          "pos": "DF",
+          "no": "4"
+        },
+        {
+          "n": "Mkhize S",
+          "pos": "FW",
+          "no": "9"
+        }
+      ]
+    },
+    "kwa": {
+      "about": "KwaMashu Stars are on a winning run and the team to beat this season.",
+      "ground": "KwaMashu Sports Ground",
+      "founded": "2012",
+      "colours": "Blue and gold",
+      "social": "Instagram: kwamashustars",
+      "squad": [
+        {
+          "n": "Ngcobo L",
+          "pos": "MF",
+          "no": "8"
+        },
+        {
+          "n": "Zinhle K",
+          "pos": "FW",
+          "no": "11"
+        }
+      ]
+    }
   }
 }

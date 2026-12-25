@@ -54,6 +54,24 @@ async function handleText(from, text) {
   const me = hash(from);
   const cmd = text.trim();
 
+  if (/^edit$/i.test(cmd)) {
+    const admin = ADMINS.includes(from);
+    const mgr = admin ? null : await dbGet(`private/managers/${me}`);
+    if (!admin && !mgr) return reply(from, "No club is linked to your number yet. Ask your league admin to add you.");
+    const token = crypto.randomBytes(16).toString("hex");
+    await dbPut(`private/tokens/${token}`, { role: admin ? "admin" : "manager", club: mgr ? mgr.club : null, exp: Date.now() + 30 * 60 * 1000 });
+    return reply(from, `Edit your club profile here. The link works for 30 minutes:\n${process.env.SITE_URL}/edit.html?t=${token}`);
+  }
+
+  const mm = cmd.match(/^manager\s+(\w+)\s+(\d{9,15})$/i);
+  if (mm) {
+    if (!ADMINS.includes(from)) return reply(from, "Only league admins can add club managers.");
+    const code = mm[1].toLowerCase();
+    if (!teams[code]) return reply(from, `Unknown club code. Codes:\n${Object.entries(teams).map(([k, v]) => `${k} = ${v}`).join("\n")}`);
+    await dbPut(`private/managers/${hash(mm[2])}`, { club: code });
+    return reply(from, `Done. That number can now send EDIT to update ${teams[code]}.`);
+  }
+
   const c = cmd.match(/^(confirm|dispute)\s+(\w+)$/i);
   if (c) {
     const id = c[2], res = await dbGet(`results/${id}`);
@@ -73,7 +91,7 @@ async function handleText(from, text) {
 
   const m = cmd.match(/^(?:result\s+)?(.+?)\s+(\d{1,2})\s*[-:]\s*(\d{1,2})\s+(.+)$/i);
   if (!m) {
-    return reply(from, "KickOff Mzansi score bot.\nSend a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>");
+    return reply(from, "KickOff Mzansi score bot.\nSend a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX");
   }
   const home = findTeam(m[1], teams), away = findTeam(m[4], teams);
   if (!home || !away || home === away) {

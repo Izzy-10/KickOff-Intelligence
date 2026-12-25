@@ -2,9 +2,21 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "league": { ".read": true },
-    "fixtures": { ".read": true },
-    "results": { ".read": true },
-    "private": { ".read": false, ".write": false }
+    "league": {
+      ".read": true
+    },
+    "fixtures": {
+      ".read": true
+    },
+    "results": {
+      ".read": true
+    },
+    "private": {
+      ".read": false,
+      ".write": false
+    },
+    "clubs": {
+      ".read": true
+    }
   }
 }

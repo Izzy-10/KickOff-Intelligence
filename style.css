@@ -126,3 +126,8 @@ tbody tr:first-child td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .sw.black{background:#111111}
 .sw.yellow{background:#FFB81C}
 .sw.flag{background:linear-gradient(135deg,#A8271F 0 25%,#007749 25% 50%,#FFB81C 50% 75%,#001489 75%)}
+label{display:block;margin:12px 0 6px;color:var(--mut);font-size:14px}
+input:not([type=checkbox]),textarea,select{width:100%;padding:11px;font:400 16px "DM Sans",sans-serif;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px}
+textarea{resize:vertical}
+label.chk{display:flex;gap:10px;align-items:flex-start;color:var(--tx);font-size:15px;margin-top:16px}
+label.chk input{width:22px;height:22px;flex:none;margin-top:2px}

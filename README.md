@@ -59,3 +59,19 @@ Copy `KickOff-Intelligence/menu.js` next to your app's `index.html`, then add th
     <script src="menu.js" data-base="../"></script>
 
 It adds a floating Menu button at the top right and doesn't change your app's own styling. `data-base` is the path from the app back to the site root. If the app is hosted somewhere else, use the full site address instead, for example `data-base="https://your-site.vercel.app/"`.
+
+## Club and admin profiles
+
+- **League admins** are the numbers in `ADMIN_NUMBERS`. An admin adds a club manager by sending the bot: `MANAGER umz 27712345678` (club code, then the manager's number starting with 27).
+- **Managers and admins** send `EDIT` to the bot. It replies with a private link to `edit.html` that works for 30 minutes. Admins can pick any club. Managers can only edit their own.
+- The edit page saves through `api/profile.js`, which checks the link before writing. Browsers never write to Firebase directly.
+- Profiles show on each club page in the league (about, ground, colours, squad).
+- Add `SITE_URL` (your Vercel address, no trailing slash) in Vercel's environment variables, then redeploy.
+- Re-import `seed.json` or paste `database.rules.json` again, because both changed (new `clubs` data and rule).
+
+## Updating the app
+
+1. **Change the site or bot:** edit the files, commit and push to GitHub. Vercel redeploys on its own in about a minute.
+2. **Change data (teams, fixtures, results):** use the WhatsApp bot, or edit it in the Firebase console, Realtime Database, Data tab. No redeploy is needed.
+3. **Change a secret or setting:** Vercel, Settings, Environment Variables, then redeploy.
+4. **Test first:** open a branch, push it, and Vercel gives you a preview link before you touch the live site.

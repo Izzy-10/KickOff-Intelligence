@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Edit club profile | KickOff Mzansi</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111111">
+<script>try{var t=localStorage.getItem("km-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="flag" role="presentation"></div>
+<div class="w">
+<header>
+<div class="bar"><a class="brand" href="index.html">KickOff <b>Mzansi</b></a><details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="index.html">Home</a><a href="league.html">Demo league</a><a href="KickOff-Intelligence/index.html">KickOff Intelligence (AI predictor)</a><a href="index.html#how">How it works</a><a href="index.html#join">Join the pilot</a><a href="privacy.html" aria-current="page">Privacy</a><div class="themes" role="group" aria-label="Colour theme"><span>Colour theme</span><div class="sws"><button type="button" class="sw red" data-t="red" aria-label="Red theme" aria-pressed="false"></button><button type="button" class="sw blue" data-t="blue" aria-label="Blue theme" aria-pressed="false"></button><button type="button" class="sw white" data-t="white" aria-label="White theme" aria-pressed="false"></button><button type="button" class="sw green" data-t="green" aria-label="Green theme" aria-pressed="false"></button><button type="button" class="sw black" data-t="black" aria-label="Black theme" aria-pressed="false"></button><button type="button" class="sw yellow" data-t="yellow" aria-label="Yellow theme" aria-pressed="false"></button><button type="button" class="sw flag" data-t="" aria-label="Flag colours, default" aria-pressed="false"></button></div></div></nav></details></div>
+</header>
+<main>
+<h1>Edit club profile</h1>
+<p class="sub" id="who">Loading...</p>
+<div id="ed" hidden>
+<div class="card" id="pick" hidden><h3>Club</h3><select id="club"></select></div>
+<div class="card"><h3>About</h3>
+<label for="about">About the club (500 characters max)</label><textarea id="about" rows="4" maxlength="500"></textarea>
+<label for="ground">Home ground</label><input id="ground" maxlength="80">
+<label for="founded">Year founded</label><input id="founded" inputmode="numeric" maxlength="4">
+<label for="colours">Club colours</label><input id="colours" maxlength="40">
+<label for="social">Facebook or Instagram name</label><input id="social" maxlength="120">
+</div>
+<div class="card"><h3>Squad</h3>
+<label for="squad">One player per line: first name and initial, position, shirt number. Example: Sipho M, GK, 1</label>
+<textarea id="squad" rows="8"></textarea>
+<label class="chk"><input type="checkbox" id="consent"> I confirm that players under 18 are listed by first name and initial only, and that their parents or the club agree.</label>
+</div>
+<button id="save" type="button">Save profile</button>
+<p id="msg" aria-live="polite"></p>
+</div>
+<script>
+var T=new URLSearchParams(location.search).get("t")||"";
+var $=function(i){return document.getElementById(i)};
+function show(m,bad){var o=$("msg");o.textContent=m;o.className=bad?"err":"ok"}
+function fill(d){
+  $("who").textContent=(d.role==="admin"?"League admin: ":"Club manager: ")+d.teams[d.club];
+  var sel=$("club");sel.innerHTML="";
+  Object.keys(d.teams).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=d.teams[k];if(k===d.club)o.selected=true;sel.appendChild(o)});
+  $("pick").hidden=d.role!=="admin";
+  var p=d.profile||{};
+  ["about","ground","founded","colours","social"].forEach(function(f){$(f).value=p[f]||""});
+  $("squad").value=(p.squad||[]).map(function(x){return [x.n,x.pos,x.no].join(", ")}).join("\n");
+  $("ed").hidden=false;
+}
+function load(club){
+  fetch("api/profile?t="+encodeURIComponent(T)+(club?"&club="+encodeURIComponent(club):""))
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})
+    .then(fill).catch(function(e){$("who").textContent=e.message||"Could not load.";$("ed").hidden=true});
+}
+$("club").addEventListener("change",function(){load($("club").value)});
+$("save").addEventListener("click",function(){
+  var squad=$("squad").value.split("\n").map(function(l){var a=l.split(",").map(function(s){return s.trim()});return{n:a[0]||"",pos:a[1]||"",no:a[2]||""}}).filter(function(x){return x.n});
+  var profile={squad:squad};["about","ground","founded","colours","social"].forEach(function(f){profile[f]=$(f).value});
+  fetch("api/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,club:$("club").value,consent:$("consent").checked,profile:profile})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})
+    .then(function(){show("Saved. Your club page is updated.",false)}).catch(function(e){show(e.message||"Could not save.",true)});
+});
+load();
+</script>
+</main>
+<footer>
+<p><a href="privacy.html">Privacy</a></p>
+<p>Made by <a href="https://izzy-10.github.io">Izzy</a></p>
+</footer>
+</div>
+<script src="site.js"></script>
+</body>
+</html>
