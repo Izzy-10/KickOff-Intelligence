@@ -1,33 +1,33 @@
-# KickOff Mzansi WhatsApp score bot
+# KickOff Mzansi
 
-League admins and club managers send results on WhatsApp. The bot saves them to Firebase and handles the second confirmation for the Verified badge.
+Live league site (index.html) plus the WhatsApp score bot (api/whatsapp.js), in one Vercel project.
 
-## How people use it
+## 1. Firebase (project kickoff-mzansi)
 
-- Send a result: `Umlazi Rovers 2-1 KwaMashu Stars`
-- Admin numbers (ADMIN_NUMBERS) are verified straight away.
-- Anyone else: the bot replies with a code. A different person (the other team's manager) replies `CONFIRM r1abc` and it becomes Verified.
-- Wrong score: reply `DISPUTE r1abc`.
-- Only verified results should count towards the table.
+1. Firebase console, Build, Realtime Database, Create database. Pick the region closest to you and start in locked mode.
+2. Copy the database URL shown at the top of the Data tab.
+3. In `index.html`, set `DB_URL` (first line of the script) to that URL, with no trailing slash. Use the same URL for `FIREBASE_DB_URL` below.
+4. Rules tab: paste the contents of `database.rules.json` and publish. Anyone can read league data. Nobody can write from the browser, only the bot can.
+5. Data tab: three dots, Import JSON, choose `seed.json`. This loads the demo league.
+6. Project settings, Service accounts, Database secrets: copy the secret for `FIREBASE_DB_SECRET`.
 
-## Setup
+## 2. Vercel
 
-1. Push this folder to a GitHub repo and import it into Vercel.
-2. Add every variable from `.env.example` in Vercel, Settings, Environment Variables.
-3. Create a Firebase Realtime Database. Add your teams at `league/teams`, for example `{"umz":"Umlazi Rovers","kwa":"KwaMashu Stars"}`. Without it the bot uses the six demo teams.
-4. In Meta Developers, WhatsApp, Configuration: Callback URL `https://YOUR-APP.vercel.app/api/whatsapp`, Verify token = WHATSAPP_VERIFY_TOKEN, then subscribe to `messages`.
-5. Message your WhatsApp test number.
+1. Push this whole folder to GitHub and import it into Vercel.
+2. Add every variable from `.env.example` in Settings, Environment Variables.
+3. Deploy. The site is the root URL. The bot webhook is `/api/whatsapp`.
+4. Finish the Meta webhook setup, using the callback URL above.
 
-## If replies never arrive
+## 3. Check it works
 
-- Test numbers only message people on the allowed recipient list. Add your number in Meta, API Setup.
-- Use a permanent system user token, because the temporary one expires after 24 hours.
-- Check WHATSAPP_PHONE_NUMBER_ID is the phone number ID, not the business account ID.
-- Open Vercel, Logs, and look for "WhatsApp send failed".
-- If the signature check blocks real messages, check WHATSAPP_APP_SECRET, or leave it empty while testing.
+1. Open the site. You should see the table and fixtures from `seed.json`.
+2. Send the bot `Umlazi Rovers 2-1 KwaMashu Stars` from an admin number. Within 30 seconds the result and table update.
 
-## Privacy
+## Notes
 
-Phone numbers are never stored, only a short one-way hash. Use first names and initials for under-18 players.
+- The page reads Firebase over its REST address, so no Firebase SDK or Analytics script is loaded. That keeps pages light on slow data.
+- Your web app config (apiKey and so on) is not needed for this setup. It is safe to keep private anyway.
+- Fans' predictions are stored on their own phone for now. A shared leaderboard comes later.
+- If the site says it can't reach live data, check DB_URL and that the rules were published.
 
 Made by Izzy, https://izzy-10.github.io

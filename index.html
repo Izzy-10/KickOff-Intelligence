@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KickOff Mzansi</title>
+<meta name="claude:search" content="Football league app for South African grassroots clubs. Browse a demo league table, fixtures, club pages and AI match previews, and save your own score predictions. Dark and gold design, built mobile first. Similar to a local league tracker or fan predictions app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500&display=swap">
+<style>
+:root{--bg:#0C100D;--card:#151B16;--tx:#F4F1EA;--mut:#A3A596;--gold:#D4AF37;--line:#26302A;--ink:#0C100D;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#F7F4EA;--card:#FFFFFF;--tx:#17201A;--mut:#5E6358;--gold:#7A5F08;--line:#E2DCC8;color-scheme:light}}
+:root[data-theme="light"]{--bg:#F7F4EA;--card:#FFFFFF;--tx:#17201A;--mut:#5E6358;--gold:#7A5F08;--line:#E2DCC8;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0C100D;--card:#151B16;--tx:#F4F1EA;--mut:#A3A596;--gold:#D4AF37;--line:#26302A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 "DM Sans",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.w{max-width:640px;margin:0 auto;padding:0 16px 40px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0}
+header{padding:20px 0 12px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.brand{font:700 20px "Bricolage Grotesque",sans-serif}
+.brand b{color:var(--gold)}
+.crumb{color:var(--mut);font-size:14px;margin-top:4px}
+h1{font-size:30px;margin:8px 0 4px}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--mut);margin:0 0 8px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;text-align:center;white-space:nowrap}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:14px}
+tbody tr{border-top:1px solid var(--line)}
+tbody tr:first-child td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+td.pts{font-weight:500;color:var(--gold)}
+.mr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.mr span:last-of-type{text-align:right}
+.mr b{font:700 18px "Bricolage Grotesque",sans-serif;min-width:52px;text-align:center}
+.mr small{grid-column:1/-1;color:var(--mut);text-align:center;font-size:13px}
+.ok{color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.card h3{font-size:17px;margin-bottom:6px}
+.card p{margin:0 0 8px}
+.card small{color:var(--mut)}
+.score{border:1px solid var(--gold);border-radius:16px;padding:22px 16px;text-align:center;background:var(--card)}
+.score .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.score .t span{flex:1;font:700 17px "Bricolage Grotesque",sans-serif}
+.score .n{font:700 56px/1 "Bricolage Grotesque",sans-serif;color:var(--gold);flex:none!important;padding:0 6px}
+.score p{margin:12px 0 0;color:var(--mut)}
+.score .wm{margin-top:14px;font:700 13px "Bricolage Grotesque",sans-serif;color:var(--gold)}
+.form{display:flex;gap:6px;margin:0 0 10px}
+.form i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:500 13px "DM Sans",sans-serif;font-style:normal;background:var(--line)}
+.form i.W{background:var(--gold);color:var(--ink)}
+.pr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pr input{width:64px;padding:10px;font:500 18px "DM Sans",sans-serif;text-align:center;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px}
+button{font:500 16px "DM Sans",sans-serif;background:var(--gold);color:var(--ink);border:0;border-radius:8px;padding:11px 16px;cursor:pointer}
+button:active{opacity:.85}
+#pm{min-height:1.5em;margin:8px 0 0}
+.err{color:#E5736A}
+.back{display:inline-block;margin-bottom:6px;color:var(--gold)}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+<div class="brand">KickOff <b>Mzansi</b></div>
+<div class="crumb" id="crumb"></div>
+</header>
+<main id="app"></main>
+<footer>
+<p>Results are sent by league admins and club managers on WhatsApp. A result counts once it is verified. This pilot league uses sample teams.</p>
+<p>Made by <a href="https://izzy-10.github.io">Izzy</a></p>
+</footer>
+</div>
+<script>
+const DB_URL="https://kickoff-mzansi-default-rtdb.firebaseio.com";
+let LG={n:"eThekwini Demo League",prov:"KwaZulu-Natal",city:"eThekwini",dist:"Durban townships"};
+let T={},R=[],F=[],err=false,loaded=false,P={};
+try{P=JSON.parse(localStorage.getItem("km-picks")||"{}")}catch(e){P={}}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm=k=>esc(T[k]||k);
+const dt=m=>esc(m.date||(m.at?new Date(m.at).toLocaleDateString("en-ZA",{day:"numeric",month:"short"}):""));
+const V=m=>m.status==="verified";
+const played=m=>m.hs!=null;
+async function load(){
+try{const g=p=>fetch(DB_URL+"/"+p+".json").then(x=>{if(!x.ok)throw new Error(x.status);return x.json()});
+const[l,r,f]=await Promise.all([g("league"),g("results"),g("fixtures")]);
+if(l&&l.info)LG=Object.assign(LG,l.info);T=(l&&l.teams)||{};
+R=Object.entries(r||{}).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>(b.at||0)-(a.at||0));
+F=Object.entries(f||{}).map(([id,v])=>Object.assign({id},v));err=false}catch(e){err=true}
+loaded=true;const a=document.activeElement;if(!(a&&a.tagName==="INPUT"))go(false)}
+function stats(){const r={};for(const k in T)r[k]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
+R.filter(V).forEach(m=>{const a=+m.hs,b=+m.as,H=r[m.home],A=r[m.away];if(!H||!A)return;H.p++;A.p++;H.gf+=a;H.ga+=b;A.gf+=b;A.ga+=a;
+if(a>b){H.w++;H.pts+=3;A.l++}else if(a<b){A.w++;A.pts+=3;H.l++}else{H.d++;A.d++;H.pts++;A.pts++}});return r}
+function mrow(m){const r=played(m)?m.hs+" - "+m.as:"v";
+const tag=played(m)?(V(m)?'<span class="ok">Verified</span>':(m.status==="disputed"?"Disputed":"Awaiting confirmation")):"Predictions open";
+return '<a class="mr" href="#match-'+esc(m.id)+'"><span>'+nm(m.home)+'</span><b>'+r+'</b><span>'+nm(m.away)+'</span><small>'+dt(m)+' | '+tag+'</small></a>'}
+function league(){
+if(!loaded)return '<p class="sub">Loading the league...</p>';
+if(err)return '<div class="card"><h3>Can’t reach live data</h3><p>Check your connection and try again in a moment.</p></div>';
+const ks=Object.keys(T);if(!ks.length)return '<h1>'+esc(LG.n)+'</h1><div class="card"><p>No teams yet. The league admin can add them to get started.</p></div>';
+const r=stats();ks.sort((x,y)=>r[y].pts-r[x].pts||(r[y].gf-r[y].ga)-(r[x].gf-r[x].ga)||r[y].gf-r[x].gf);
+const rows=ks.map(k=>{const s=r[k];return '<tr><td><a href="#club-'+esc(k)+'">'+nm(k)+'</a></td><td>'+s.p+'</td><td>'+s.w+'</td><td>'+s.d+'</td><td>'+s.l+'</td><td>'+(s.gf-s.ga)+'</td><td class="pts">'+s.pts+'</td></tr>'}).join("");
+const up=F.filter(m=>!played(m)),done=R.filter(played);
+return '<h1>'+esc(LG.n)+'</h1><p class="sub">Only verified results count towards the table.</p><h2>Table</h2><div class="tw"><table><thead><tr><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div><h2>Next up</h2>'+(up.map(mrow).join("")||'<p class="sub">No fixtures yet.</p>')+'<h2>Results</h2>'+(done.map(mrow).join("")||'<p class="sub">No results yet. Send the first one on WhatsApp.</p>')}
+function club(k){if(!loaded||!T[k])return league();const s=stats()[k],ms=F.concat(R).filter(m=>m.home===k||m.away===k);
+const fm=R.filter(m=>V(m)&&(m.home===k||m.away===k)).reverse().slice(-5).map(m=>{const me=m.home===k?+m.hs:+m.as,o=m.home===k?+m.as:+m.hs;return me>o?"W":me<o?"L":"D"});
+return '<a class="back" href="#league">Back to league</a><h1>'+nm(k)+'</h1><p class="sub">'+esc(LG.city)+'</p><div class="form" aria-label="Recent form">'+fm.map(f=>'<i class="'+f+'">'+f+'</i>').join("")+'</div><div class="card"><h3>Season so far</h3><p>Played '+s.p+', won '+s.w+', drawn '+s.d+', lost '+s.l+'. Goals '+s.gf+' for, '+s.ga+' against, '+s.pts+' points.</p></div><h2>Matches</h2>'+ms.map(mrow).join("")}
+function match(id){const m=R.find(x=>x.id===id)||F.find(x=>x.id===id);if(!m)return league();
+let b='<a class="back" href="#league">Back to league</a>';
+if(played(m)){b+='<div class="score"><div class="t"><span>'+nm(m.home)+'</span><span class="n">'+m.hs+' - '+m.as+'</span><span>'+nm(m.away)+'</span></div>'+(m.g?'<p>'+esc(m.g)+'</p>':'')+'<p>'+(V(m)?"Verified result":"Not yet verified")+'</p><div class="wm">KickOff Mzansi</div></div><p class="sub" style="margin-top:12px">Screenshot this card to share it on WhatsApp or TikTok.</p>'}
+else{const p=P[id];b+='<h1>'+nm(m.home)+' v '+nm(m.away)+'</h1><p class="sub">'+dt(m)+'</p>'+(m.pv?'<div class="card"><h3>AI preview</h3><p>'+esc(m.pv)+'</p><small>Sample text. Live previews will use real form and head-to-head data.</small></div>':'')+'<div class="card"><h3>Your prediction</h3><div class="pr"><input id="ph" type="number" min="0" max="20" inputmode="numeric" aria-label="'+nm(m.home)+' goals" value="'+(p?p[0]:"")+'"><span>-</span><input id="pa" type="number" min="0" max="20" inputmode="numeric" aria-label="'+nm(m.away)+' goals" value="'+(p?p[1]:"")+'"><button onclick="sv(\''+esc(id)+'\')">Save prediction</button></div><p id="pm" aria-live="polite">'+(p?"Saved: "+p[0]+" - "+p[1]:"")+'</p></div>'}
+return b}
+function sv(id){const h=document.getElementById("ph").value,a=document.getElementById("pa").value,o=document.getElementById("pm");
+if(h===""||a===""){o.className="err";o.textContent="Enter goals for both teams first.";return}
+P[id]=[+h,+a];try{localStorage.setItem("km-picks",JSON.stringify(P))}catch(e){}
+o.className="ok";o.textContent="Saved: "+h+" - "+a}
+function go(sc){const h=location.hash.slice(1),el=document.getElementById("app");
+document.getElementById("crumb").textContent=LG.prov+" > "+LG.city+" > "+LG.dist;
+el.innerHTML=h.startsWith("club-")?club(h.slice(5)):h.startsWith("match-")?match(h.slice(6)):league();if(sc!==false)window.scrollTo(0,0)}
+window.addEventListener("hashchange",()=>go());go();load();setInterval(load,30000);
+</script>
+</body>
+</html>
