@@ -1,0 +1,120 @@
+# KickOff Mzansi
+
+Landing page (`index.html`), live league site (`league.html`, styled by `style.css`) plus the WhatsApp score bot (api/whatsapp.js), in one Vercel project.
+
+## 1. Firebase (project kickoff-mzansi)
+
+1. Firebase console, Build, Realtime Database, Create database. Pick the region closest to you and start in locked mode.
+2. Copy the database URL shown at the top of the Data tab.
+3. In `league.html`, set `DB_URL` (first line of the script) to that URL, with no trailing slash. Use the same URL for `FIREBASE_DB_URL` below.
+4. Rules tab: paste the contents of `database.rules.json` and publish. Anyone can read the league, fixtures and results. Nobody can write from a browser, and the `private` area (hashed sender codes) cannot be read by anyone. Only the bot, using the database secret, can write.
+5. Data tab: three dots, Import JSON, choose `seed.json`. This loads the demo league.
+6. Project settings, Service accounts, Database secrets: copy the secret for `FIREBASE_DB_SECRET`.
+
+## 2. Vercel
+
+1. Push this whole folder to GitHub and import it into Vercel.
+2. Add every variable from `.env.example` in Settings, Environment Variables.
+3. Deploy. The site is the root URL. The bot webhook is `/api/whatsapp`.
+4. Finish the Meta webhook setup, using the callback URL above.
+
+## 3. Check it works
+
+1. Open the site, then tap "See the demo league". You should see the table and fixtures from `seed.json`.
+2. Send the bot `Umlazi Rovers 2-1 KwaMashu Stars` from an admin number. Within 30 seconds the result and table update.
+
+## Notes
+
+- The page reads Firebase over its REST address, so no Firebase SDK or Analytics script is loaded. That keeps pages light on slow data.
+- Your web app config (apiKey and so on) is not needed for this setup. It is safe to keep private anyway.
+- Fans' predictions are stored on their own phone for now. A shared leaderboard comes later.
+- Until the database is connected, the league page shows sample data with a note saying so. If you still see that note after setup, check `DB_URL` in `league.html`, that the rules were published, and the browser console for the error.
+
+Made by Izzy, https://izzy-10.github.io
+
+## Files
+
+- `index.html` landing page, `league.html` live league, `privacy.html` POPIA privacy notice, `404.html` not-found page
+- `style.css` shared theme, `site.js` menu behaviour, `favicon.svg` and `manifest.webmanifest` for the icon and installable app
+- `robots.txt`, `vercel.json` (security headers), `.gitignore` (keeps your `.env` secrets out of GitHub)
+- `api/whatsapp.js`, `seed.json`, `database.rules.json` for the bot and database
+
+Still to add: a social share image (1200x630 PNG), `sitemap.xml` once you have your final domain, and PNG app icons (192 and 512) for installing on Android.
+
+## Menu and themes
+
+- The menu has six colour themes (red, blue, white, green, black, yellow) plus the default flag colours. The choice is saved on each visitor's phone.
+- The menu links to `KickOff-Intelligence/index.html`. Copy your KickOff-Intelligence folder (its `index.html` and `README.md`) into the root of this project so that path works. If that app calls an `/api/...` proxy function, copy that function into this project's `api/` folder too, and add its environment variables in Vercel.
+
+## Firebase rules
+
+- `database.rules.json`: Realtime Database (the one this project uses). Paste it in Realtime Database, Rules, then Publish.
+- `firestore.rules` and `storage.rules`: lock Firestore and Storage completely. If you enabled either in the console, paste these in too, because new projects often start in test mode, which is open to everyone. You don't need to turn them on at all.
+- The bot saves who sent or confirmed a result under `private/`, so the public `results/` data holds only the match, never the sender codes.
+
+## Menu inside KickOff-Intelligence
+
+Copy `KickOff-Intelligence/menu.js` next to your app's `index.html`, then add this line just before `</body>` in that `index.html`:
+
+    <script src="menu.js" data-base="../"></script>
+
+It adds a floating Menu button at the top right and doesn't change your app's own styling. `data-base` is the path from the app back to the site root. If the app is hosted somewhere else, use the full site address instead, for example `data-base="https://your-site.vercel.app/"`.
+
+## Club and admin profiles
+
+- **League admins** are the numbers in `ADMIN_NUMBERS`. An admin adds a club manager by sending the bot: `MANAGER umz 27712345678` (club code, then the manager's number starting with 27).
+- **Managers and admins** send `EDIT` to the bot. It replies with a private link to `edit.html` that works for 30 minutes. Admins can pick any club. Managers can only edit their own.
+- The edit page saves through `api/profile.js`, which checks the link before writing. Browsers never write to Firebase directly.
+- Profiles show on each club page in the league (about, ground, colours, squad).
+- Add `SITE_URL` (your Vercel address, no trailing slash) in Vercel's environment variables, then redeploy.
+- Re-import `seed.json` or paste `database.rules.json` again, because both changed (new `clubs` data and rule).
+
+## Updating the app
+
+1. **Change the site or bot:** edit the files, commit and push to GitHub. Vercel redeploys on its own in about a minute.
+2. **Change data (teams, fixtures, results):** use the WhatsApp bot, or edit it in the Firebase console, Realtime Database, Data tab. No redeploy is needed.
+3. **Change a secret or setting:** Vercel, Settings, Environment Variables, then redeploy.
+4. **Test first:** open a branch, push it, and Vercel gives you a preview link before you touch the live site.
+
+## Admin commands on WhatsApp
+
+Only numbers in `ADMIN_NUMBERS` can use these:
+
+- `FIXTURE umz v ina Sat 2 Jan 15:00` adds a fixture (club codes or full names work) and writes an AI preview straight away.
+- `FIXTURES` lists upcoming fixtures with their codes.
+- `PREVIEW f1abc` rewrites the AI preview for a fixture, for example after new results come in.
+- `RESCHEDULE f1abc Sat 9 Jan 15:00` changes the date or time, for example after a postponement.
+- `CANCEL f1abc` removes a fixture.
+- When a result is verified, that fixture leaves "Next up" automatically.
+- `MANAGER umz 27712345678` links a club manager, as before.
+
+The AI preview uses only verified results (each team's last five and the head-to-head), so it never invents facts. Set `AI_API_KEY` and `AI_MODEL` in Vercel. `AI_BASE_URL` defaults to the Anthropic API. If your IBM Granite layer is Anthropic-compatible, put its address in `AI_BASE_URL` and its model name in `AI_MODEL`. Without these settings, fixtures still save and the preview is skipped.
+
+## Fan leaderboard
+
+- Fans save a prediction with a nickname on any upcoming match. It is sent to `api/predict.js` and stored under `predictions/` in Firebase, which nobody can read from a browser.
+- `api/leaderboard.js` scores every prediction against the first verified result for the same two teams that came after it: 3 points for the exact score, 1 point for the right result (win, draw or loss).
+- The leaderboard page is `league.html#leaderboard`, and it is in the menu. Only nicknames and points are shown. Nobody sees anyone else's picks.
+- A fan is identified by a random code stored on their phone, so clearing site data or switching phones starts them fresh. There is no login yet.
+- Predictions lock automatically at kickoff, using the time in the `FIXTURE` command (South African time, 24-hour). The server rejects late picks, so changing a phone's clock doesn't help. A fixture added without a time never locks by itself, and the bot says so. A fixture also closes when its result is sent.
+- Paste the updated `database.rules.json` again.
+
+## Kickoff times
+
+Format: `Sat 2 Jan 15:00`. The weekday must match the date and the bot checks it, so a wrong day or month is caught. The year is worked out automatically: dates already past this year roll into next year, and a kickoff time that has already passed is refused.
+
+## Who can send and confirm results
+
+- **Admins** (`ADMIN_NUMBERS`): can send any result, and it is verified straight away. They can also confirm or dispute any result.
+- **Club managers** (linked with `MANAGER`): can send a result only for a match their own club played, for example `Umlazi Rovers 2-1 KwaMashu Stars`. The bot replies with a code, and the result stays pending.
+- **Confirming:** the other club's manager, or an admin, replies `CONFIRM <code>`. The sender can never confirm their own result. Pending results never count towards the table, the leaderboard or a fixture.
+- **Disputing:** an admin, or a manager of either club in that match, replies `DISPUTE <code>`.
+- **Anyone else** gets a polite refusal, so strangers can't fill the league with fake scores or close fixtures.
+
+## Testing
+
+`tests/e2e.js` runs the whole flow in one go with a fake Firebase, WhatsApp and AI: webhook security, managers, profiles, fixtures, predictions, results, the leaderboard, and the real pages in a simulated browser. Run it with:
+
+    cd tests
+    npm install
+    npm test

@@ -1,0 +1,249 @@
+const fs = require("fs"), crypto = require("crypto"), { Readable } = require("stream");
+const { JSDOM } = require("jsdom");
+const ROOT = require("path").resolve(__dirname, "..");
+Object.assign(process.env, { FIREBASE_DB_URL: "http://db", FIREBASE_DB_SECRET: "sekret", ADMIN_NUMBERS: "27700000001",
+  WHATSAPP_PHONE_NUMBER_ID: "1", WHATSAPP_TOKEN: "t", WHATSAPP_VERIFY_TOKEN: "vt", WHATSAPP_APP_SECRET: "appsecret",
+  AI_API_KEY: "k", AI_MODEL: "m", SITE_URL: "https://site.test" });
+
+// ---- in-memory Firebase + fake Meta + fake AI
+const store = JSON.parse(fs.readFileSync(ROOT + "/seed.json", "utf8"));
+const sent = [];
+const ps = (p) => p.split("/").filter(Boolean);
+const dbGet = (p) => { let o = store; for (const k of ps(p)) { if (o == null || typeof o !== "object") return null; o = o[k]; } return o === undefined ? null : o; };
+const dbSet = (p, v) => { const a = ps(p); let o = store; a.slice(0, -1).forEach((k) => { if (o[k] == null || typeof o[k] !== "object") o[k] = {}; o = o[k]; }); if (v == null) delete o[a.at(-1)]; else o[a.at(-1)] = v; };
+const R = (b, ok = true, s = 200) => ({ ok, status: s, json: async () => b, text: async () => JSON.stringify(b) });
+global.fetch = async (url, o = {}) => {
+  if (url.startsWith("http://db/")) {
+    const u = new URL(url);
+    if (u.searchParams.get("auth") !== "sekret") return R({ error: "denied" }, false, 401);
+    const p = u.pathname.slice(1).replace(/\.json$/, ""), m = o.method || "GET";
+    if (m === "GET") return R(dbGet(p));
+    if (m === "PUT") dbSet(p, JSON.parse(o.body));
+    if (m === "PATCH") { const cur = dbGet(p) || {}, b = JSON.parse(o.body); for (const k in b) { if (b[k] === null) delete cur[k]; else cur[k] = b[k]; } dbSet(p, cur); }
+    if (m === "DELETE") dbSet(p, null);
+    return R(null);
+  }
+  if (url.includes("graph.facebook.com")) { sent.push(JSON.parse(o.body).text.body); return R({}); }
+  if (url.includes("api.anthropic.com")) return R({ content: [{ type: "text", text: "Both sides are well matched. Lean: a narrow home win." }] });
+  throw new Error("unexpected fetch " + url);
+};
+const wa = require(ROOT + "/api/whatsapp.js"), prof = require(ROOT + "/api/profile.js"),
+  predict = require(ROOT + "/api/predict.js"), lb = require(ROOT + "/api/leaderboard.js");
+
+let pass = 0, fail = 0;
+const ok = (label, cond, extra) => { if (cond) pass++; else { fail++; console.log("  FAIL:", label, extra !== undefined ? JSON.stringify(extra) : ""); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const section = (t) => console.log("\n" + t);
+async function api(h, method, body, query) {
+  const res = { code: 200, out: null, setHeader() {}, status(c) { this.code = c; return this; }, json(x) { this.out = x; return this; }, send(x) { this.out = x; return this; } };
+  await h({ method, body, query: query || {}, headers: {} }, res); return res;
+}
+async function hook(from, text, { sign = true, type = "text" } = {}) {
+  const msg = type === "text" ? { from, type, text: { body: text } } : { from, type };
+  const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [msg] } }] }] });
+  const headers = sign ? { "x-hub-signature-256": "sha256=" + crypto.createHmac("sha256", process.env.WHATSAPP_APP_SECRET).update(raw).digest("hex") } : {};
+  const req = Readable.from([Buffer.from(raw)]); req.method = "POST"; req.headers = headers;
+  const res = { code: 200, setHeader() {}, status(c) { this.code = c; return this; }, send() { return this; }, json() { return this; } };
+  const before = sent.length; await wa(req, res); await sleep(3);
+  return { code: res.code, replies: sent.slice(before), text: sent.slice(before).join("\n") };
+}
+const A = "27700000001", M = "27711111111", N = "27722222222", M2 = "27733333333", M3 = "27744444444", M4 = "27755555555";
+const D = (c) => c.repeat(24);
+
+(async () => {
+  section("1. WhatsApp webhook security");
+  let r = await api(wa, "GET", null, { "hub.mode": "subscribe", "hub.verify_token": "vt", "hub.challenge": "abc" });
+  ok("verify handshake works", r.code === 200 && r.out === "abc");
+  r = await api(wa, "GET", null, { "hub.mode": "subscribe", "hub.verify_token": "wrong", "hub.challenge": "abc" });
+  ok("wrong verify token refused", r.code === 403);
+  let h = await hook(A, "hi", { sign: false }); ok("unsigned message rejected", h.code === 401 && h.replies.length === 0);
+  h = await hook(A, "", { type: "image" }); ok("non-text message ignored", h.code === 200 && h.replies.length === 0);
+  h = await hook(A, "hello"); ok("help text for unknown message", /score bot/i.test(h.text) && /FIXTURE/.test(h.text));
+
+  section("2. Managers and edit links");
+  h = await hook(N, "MANAGER umz 27799999999"); ok("non-admin cannot add manager", /Only league admins/.test(h.text));
+  h = await hook(A, "MANAGER xyz " + M); ok("unknown club code listed", /Unknown club code/.test(h.text) && /umz = Umlazi Rovers/.test(h.text));
+  h = await hook(A, "MANAGER umz " + M); ok("admin links manager to umz", /Done/.test(h.text));
+  h = await hook(A, "MANAGER kwa " + M2); ok("admin links second manager", /Done/.test(h.text));
+  h = await hook(A, "MANAGER ina " + M3); h = await hook(A, "MANAGER cha " + M4); ok("admin links ina and cha managers", /Done/.test(h.text));
+  h = await hook(N, "EDIT"); ok("unlinked number cannot get edit link", /No club is linked/.test(h.text));
+  h = await hook(M, "EDIT"); const mtok = (h.text.match(/t=([a-f0-9]{32})/) || [])[1];
+  ok("manager gets edit link", !!mtok && h.text.includes("https://site.test/edit.html?t="));
+  h = await hook(A, "EDIT"); const atok = (h.text.match(/t=([a-f0-9]{32})/) || [])[1]; ok("admin gets edit link", !!atok);
+  ok("tokens stored with expiry", dbGet("private/tokens/" + mtok).exp > Date.now() && dbGet("private/tokens/" + mtok).club === "umz");
+
+  section("3. Profile API");
+  const kwaBefore = JSON.stringify(dbGet("clubs/kwa"));
+  r = await api(prof, "GET", null, { t: mtok }); ok("manager loads own club only", r.code === 200 && r.out.club === "umz" && r.out.role === "manager" && Object.keys(r.out.teams).length === 1);
+  r = await api(prof, "GET", null, { t: "nonsense" }); ok("bad token refused", r.code === 401);
+  r = await api(prof, "POST", { t: mtok, consent: false, profile: { about: "x" } }); ok("save refused without under-18 tick", r.code === 400);
+  r = await api(prof, "POST", { t: mtok, club: "kwa", consent: true, profile: { about: "Hello <script>alert(1)</script> fans", ground: "Umlazi Ground", founded: "2010", colours: "Red", social: "FB umz",
+    squad: [{ n: "Sipho M", pos: "GK", no: "1" }, { n: "", pos: "x", no: "2" }, { n: "Thabo <b>D", pos: "DF", no: "4" }] } });
+  ok("manager saves profile", r.code === 200);
+  ok("manager cannot write another club", JSON.stringify(dbGet("clubs/kwa")) === kwaBefore && /Hello/.test(dbGet("clubs/umz").about));
+  ok("html stripped from saved profile", !/[<>]/.test(JSON.stringify(dbGet("clubs/umz"))));
+  ok("blank squad lines dropped", dbGet("clubs/umz").squad.length === 2);
+  r = await api(prof, "GET", null, { t: atok, club: "kwa" }); ok("admin can load any club", r.out.club === "kwa" && Object.keys(r.out.teams).length === 6);
+  r = await api(prof, "POST", { t: atok, club: "kwa", consent: true, profile: { about: "Admin wrote this", squad: [] } }); ok("admin saves other club", dbGet("clubs/kwa").about === "Admin wrote this");
+  dbSet("private/tokens/" + mtok + "/exp", Date.now() - 1); r = await api(prof, "GET", null, { t: mtok }); ok("expired link refused", r.code === 401);
+  dbSet("private/tokens/" + mtok + "/exp", Date.now() + 1800000);
+
+  section("4. Fixtures, kickoff times, AI previews");
+  h = await hook(N, "FIXTURE umz v ina Sat 9 Jan 15:00"); ok("non-admin cannot add fixture", /Only league admins/.test(h.text));
+  h = await hook(A, "FIXTURE kwa v cha Sun 9 Jan 15:00"); ok("wrong weekday caught", /is a Saturday/.test(h.text));
+  h = await hook(A, "FIXTURE kwa v cha Sat 9 Jan 25:00"); ok("bad time caught", /24-hour/.test(h.text));
+  h = await hook(A, "FIXTURE zzz v ina Sat 9 Jan 15:00"); ok("unknown team caught", /couldn't match/.test(h.text));
+  h = await hook(A, "FIXTURE kwa v cha Sat 9 Jan 15:00"); const id1 = (h.text.match(/Code: (\w+)/) || [])[1];
+  const f1 = dbGet("fixtures/" + id1) || {};
+  ok("fixture saved with kickoff and AI preview", f1.ko === Date.UTC(2027, 0, 9, 13, 0) && f1.time === "15:00" && /Lean/.test(f1.pv || ""), f1);
+  h = await hook(A, "FIXTURE kwa v ina Sat 9 Jan"); const id2 = (h.text.match(/Code: (\w+)/) || [])[1];
+  ok("no-time fixture warns about locking", /won't lock/.test(h.text) && dbGet("fixtures/" + id2).ko === undefined);
+  h = await hook(A, "RESCHEDULE " + id2 + " Sat 16 Jan 14:00"); ok("reschedule adds kickoff", dbGet("fixtures/" + id2).ko === Date.UTC(2027, 0, 16, 12, 0));
+  h = await hook(A, "RESCHEDULE " + id2 + " Sat 16 Jan"); ok("reschedule without time clears kickoff", dbGet("fixtures/" + id2).ko === undefined);
+  h = await hook(A, "PREVIEW " + id1); ok("preview regenerates", /Preview updated/.test(h.text));
+  h = await hook(A, "FIXTURES"); ok("fixtures listed with codes", h.text.includes(id1) && h.text.includes("15:00"));
+  h = await hook(A, "CANCEL " + id2); ok("cancel removes fixture", dbGet("fixtures/" + id2) === null);
+
+  section("5. Fan predictions");
+  const pr = (id, fx, n, hh, aa) => api(predict, "POST", { id, fixture: fx, nick: n, h: hh, a: aa });
+  ok("device a picks f1", (await pr(D("a"), "f1", "Sipho", 2, 1)).code === 200); await sleep(3);
+  ok("device b picks f1", (await pr(D("b"), "f1", "Thando", 1, 0)).code === 200);
+  ok("device c picks f1", (await pr(D("c"), "f1", "Zee", 0, 3)).code === 200);
+  ok("device a picks f2", (await pr(D("a"), "f2", "Sipho", 1, 1)).code === 200);
+  ok("device c can edit its pick", (await pr(D("c"), "f1", "Zee", 1, 2)).code === 200 && dbGet("predictions/f1/" + D("c")).h === 1 && Object.keys(dbGet("predictions/f1")).length === 3);
+  ok("short device id refused", (await pr("short", "f1", "X", 0, 0)).code === 400);
+  ok("1-letter nickname refused", (await pr(D("d"), "f1", "A", 0, 0)).code === 400);
+  ok("99 goals refused", (await pr(D("d"), "f1", "Neo", 99, 0)).code === 400);
+  ok("1.5 goals refused", (await pr(D("d"), "f1", "Neo", 1.5, 0)).code === 400);
+  ok("unknown fixture refused", (await pr(D("d"), "nope", "Neo", 1, 0)).code === 404);
+  ok("html stripped from nickname", (await pr(D("e"), "f1", "<b>Hax</b>", 1, 1)).code === 200 && !/[<>]/.test(dbGet("predictions/f1/" + D("e")).n));
+  delete store.predictions.f1[D("e")];
+  dbSet("fixtures/f3/ko", Date.now() - 1000); ok("pick after kickoff refused", (await pr(D("a"), "f3", "Sipho", 0, 0)).code === 403);
+
+  await sleep(10);
+  section("6. Results, confirmation, disputes, leaderboard");
+  const nBefore = Object.keys(store.results).length;
+  h = await hook(N, "Umlazi Rovers 2-1 Inanda United"); ok("unlinked number cannot send a result", /Only league admins/.test(h.text) && Object.keys(store.results).length === nBefore);
+  h = await hook(M2, "Umlazi Rovers 2-1 Inanda United"); ok("manager of an unrelated club cannot send it", /Only league admins/.test(h.text) && Object.keys(store.results).length === nBefore);
+  h = await hook(M, "Umlazi Rovers 2-1 Inanda United"); const rid = (h.text.match(/CONFIRM (\w+)/) || [])[1];
+  ok("club manager's result is pending", !!rid && dbGet("results/" + rid).status === "pending");
+  ok("fixture stays while result is only pending", dbGet("fixtures/f1") !== null);
+  ok("public result has no sender code", !("by" in dbGet("results/" + rid)) && !!dbGet("private/" + rid).by);
+  r = await api(lb, "GET", null, { me: D("a") }); ok("nothing scored while pending", r.out.total === 0);
+  h = await hook(M, "CONFIRM " + rid); ok("sender cannot confirm own result", /different person/.test(h.text));
+  h = await hook(M2, "CONFIRM " + rid); ok("unrelated manager cannot confirm", /other team's manager/.test(h.text) && dbGet("results/" + rid).status === "pending");
+  h = await hook(N, "CONFIRM " + rid); ok("unlinked number cannot confirm", /other team's manager/.test(h.text) && dbGet("results/" + rid).status === "pending");
+  h = await hook(N, "DISPUTE " + rid); ok("unlinked number cannot dispute", /Only a league admin/.test(h.text) && dbGet("results/" + rid).status === "pending");
+  h = await hook(M3, "CONFIRM " + rid); ok("other club's manager confirms", /Verified/.test(h.text) && dbGet("results/" + rid).status === "verified");
+  ok("fixture leaves Next up once verified", dbGet("fixtures/f1") === null);
+  h = await hook(M3, "CONFIRM " + rid); ok("double confirm says already verified", /already verified/.test(h.text));
+  h = await hook(N, "CONFIRM nope"); ok("unknown code handled", /can't find/.test(h.text));
+  r = await api(lb, "GET", null, { me: D("b") });
+  ok("leaderboard scores exact=3, right result=1, wrong=0", r.out.total === 3 && r.out.top[0].n === "Sipho" && r.out.top[0].pts === 3 && r.out.top[0].exact === 1 && r.out.top[1].n === "Thando" && r.out.top[1].pts === 1 && r.out.top[2].pts === 0, r.out);
+  ok("leaderboard marks you", r.out.you && r.out.you.rank === 2 && r.out.top[1].you === true);
+  ok("leaderboard hides device ids", !JSON.stringify(r.out).includes(D("a")));
+  h = await hook(M2, "KwaMashu Stars 1-1 Chatsworth City"); const rid2 = (h.text.match(/CONFIRM (\w+)/) || [])[1];
+  h = await hook(M4, "DISPUTE " + rid2); ok("other club's manager can dispute", dbGet("results/" + rid2).status === "disputed");
+  ok("fixture f2 stays while result is disputed", dbGet("fixtures/f2") !== null);
+  r = await api(lb, "GET", null, { me: D("a") }); ok("disputed result is not scored", r.out.top.find((x) => x.n === "Sipho").played === 1);
+  h = await hook(M4, "Chatsworth City 0-1 Clermont FC"); const rid3 = (h.text.match(/CONFIRM (\w+)/) || [])[1];
+  h = await hook(M, "CONFIRM " + rid3); ok("unrelated manager cannot confirm other match", /other team's manager/.test(h.text));
+  h = await hook(A, "CONFIRM " + rid3); ok("admin can confirm any result", /Verified/.test(h.text) && dbGet("results/" + rid3).status === "verified");
+  h = await hook(A, "Lamontville Lions 0-0 Clermont FC"); ok("admin result verified at once and fixture f3 cleared", /Saved and verified/.test(h.text) && dbGet("fixtures/f3") === null);
+  h = await hook(A, "Umlazi Rovers 2-1 Nobody FC"); ok("unknown team in result handled", /couldn't match/.test(h.text));
+  h = await hook(A, "Umlazi Rovers 2-1 Umlazi Rovers"); ok("same team both sides handled", /couldn't match/.test(h.text));
+
+  section("7. Privacy and database rules");
+  const dump = JSON.stringify(store);
+  ok("no phone numbers stored anywhere", ![A, M, N, M2, M3, M4].some((n) => dump.includes(n)));
+  const rules = JSON.parse(fs.readFileSync(ROOT + "/database.rules.json", "utf8")).rules;
+  const publicRoots = new Set(Object.keys(rules).filter((k) => !k.startsWith(".") && rules[k][".read"] === true));
+  ok("rules: root closed to read and write", rules[".read"] === false && rules[".write"] === false);
+  ok("rules: league, fixtures, results, clubs public", ["league", "fixtures", "results", "clubs"].every((k) => publicRoots.has(k)));
+  ok("rules: private and predictions not public", !publicRoots.has("private") && !publicRoots.has("predictions"));
+
+  section("8. Pages in a simulated browser");
+  const SITE = "https://example.test/";
+  const wrap = (x) => R(x.out, x.code < 400, x.code);
+  const pageFetch = (url, o = {}) => (async () => {
+    const u = new URL(url, SITE + "league.html");
+    if (u.hostname === "kickoff-mzansi-default-rtdb.firebaseio.com") { const p = u.pathname.slice(1).replace(/\.json$/, ""); return publicRoots.has(ps(p)[0]) ? R(dbGet(p)) : R({ error: "Permission denied" }, false, 401); }
+    if (u.pathname === "/api/predict") return wrap(await api(predict, "POST", JSON.parse(o.body)));
+    if (u.pathname === "/api/leaderboard") return wrap(await api(lb, "GET", null, Object.fromEntries(u.searchParams)));
+    if (u.pathname === "/api/profile") return wrap((o.method || "GET") === "GET" ? await api(prof, "GET", null, Object.fromEntries(u.searchParams)) : await api(prof, "POST", JSON.parse(o.body)));
+    throw new Error("page fetch " + url);
+  })();
+  const open = async (file, { hash = "", search = "", fetchImpl = pageFetch } = {}) => {
+    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { w.fetch = fetchImpl; w.scrollTo = () => {}; } });
+    dom.window.eval(fs.readFileSync(ROOT + "/site.js", "utf8")); await sleep(80); return dom;
+  };
+  const go = async (dom, hash) => { dom.window.location.hash = hash; await sleep(60); return dom.window.document.getElementById("app").textContent; };
+  const names = store.league.teams;
+
+  let dom = await open("league.html"); let doc = dom.window.document;
+  ok("live data, no sample banner", !/Showing sample data/.test(doc.getElementById("app").textContent));
+  const exp = {}; Object.keys(names).forEach((k) => (exp[k] = { p: 0, gf: 0, ga: 0, pts: 0 }));
+  Object.values(store.results).filter((x) => x.status === "verified").forEach((x) => { const H = exp[x.home], Aw = exp[x.away]; H.p++; Aw.p++; H.gf += x.hs; H.ga += x.as; Aw.gf += x.as; Aw.ga += x.hs; if (x.hs > x.as) H.pts += 3; else if (x.hs < x.as) Aw.pts += 3; else { H.pts++; Aw.pts++; } });
+  const rows = [...doc.querySelectorAll("#app tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent));
+  ok("table has all 6 teams", rows.length === 6);
+  ok("table numbers match verified results only", rows.every((c) => { const k = Object.keys(names).find((x) => names[x] === c[0]); const e = exp[k]; return k && +c[1] === e.p && +c[6] === e.pts && +c[5] === e.gf - e.ga; }), rows);
+  ok("table sorted by points", rows.every((c, i) => i === 0 || +rows[i - 1][6] >= +c[6]));
+  const nVerified = Object.values(store.results).filter((x) => x.status === "verified").length;
+  ok("one Verified badge per verified result", doc.querySelectorAll("#app .mr span.ok").length === nVerified, doc.querySelectorAll("#app .mr span.ok").length);
+  ok("pending and disputed labelled", /Awaiting confirmation/.test(doc.getElementById("app").textContent) && /Disputed/.test(doc.getElementById("app").textContent));
+  ok("Next up shows new fixture with time, not played ones", /Sat 9 Jan, 15:00/.test(doc.getElementById("app").textContent) && !/Umlazi Rovers\s*v\s*Inanda United/.test(doc.getElementById("app").textContent));
+  ok("menu has KickOff Intelligence and leaderboard links", !!doc.querySelector('.menu a[href="KickOff-Intelligence/index.html"]') && !!doc.querySelector('.menu a[href="league.html#leaderboard"]'));
+  let t = await go(dom, "#club-umz"); ok("club page shows profile, safe text", /Umlazi Ground/.test(t) && /Sipho M/.test(t) && !doc.querySelector("#app script"));
+  t = await go(dom, "#club-kwa"); ok("admin-edited club shows new text", /Admin wrote this/.test(t));
+  t = await go(dom, "#match-" + id1); ok("match page has AI preview and nickname box", /Lean: a narrow home win/.test(t) && !!doc.getElementById("pn"));
+  doc.getElementById("ph").value = "3"; doc.getElementById("pa").value = "0"; doc.getElementById("pn").value = "N";
+  await dom.window.sv(id1); ok("short nickname blocked in page", /nickname of at least 2/.test(doc.getElementById("pm").textContent));
+  doc.getElementById("pn").value = "Neo"; await dom.window.sv(id1); await sleep(30);
+  ok("prediction saved from page", /Saved: 3 - 0/.test(doc.getElementById("pm").textContent) && dbGet("predictions/" + id1)[dom.window.localStorage.getItem("km-id")].n === "Neo");
+  dbSet("fixtures/" + id1 + "/ko", Date.now() - 1000); await dom.window.load(); await go(dom, "#league"); t = await go(dom, "#match-" + id1);
+  ok("page locks predictions after kickoff", /Predictions closed/.test(t) && !doc.getElementById("ph"));
+  dbSet("fixtures/" + id1 + "/ko", Date.UTC(2027, 0, 9, 13, 0));
+  t = await go(dom, "#leaderboard"); await sleep(60); t = doc.getElementById("app").textContent;
+  ok("leaderboard page shows ranked fans", /Sipho/.test(t) && /Thando/.test(t) && /Zee/.test(t) && t.indexOf("Sipho") < t.indexOf("Thando"));
+  dom.window.document.querySelector(".sw.red").click(); ok("theme switch sets and saves", doc.documentElement.getAttribute("data-theme") === "red" && dom.window.localStorage.getItem("km-theme") === "red" && doc.querySelector(".sw.red").getAttribute("aria-pressed") === "true");
+  dom.window.document.querySelector(".sw.flag").click(); ok("theme reset clears", !doc.documentElement.hasAttribute("data-theme") && dom.window.localStorage.getItem("km-theme") === null);
+  doc.querySelector(".menu").setAttribute("open", ""); doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape" })); ok("Escape closes menu", !doc.querySelector(".menu").hasAttribute("open"));
+  dom.window.close();
+
+  dom = await open("league.html", { fetchImpl: () => Promise.reject(new Error("offline")) }); doc = dom.window.document;
+  ok("offline falls back to sample league", /Showing sample data/.test(doc.getElementById("app").textContent) && doc.querySelectorAll("#app tbody tr").length === 6);
+  dom.window.close();
+
+  dom = await open("edit.html", { search: "?t=" + mtok }); doc = dom.window.document;
+  ok("edit page loads manager's club", /Club manager: Umlazi Rovers/.test(doc.getElementById("who").textContent) && doc.getElementById("about").value.includes("Hello") && doc.getElementById("squad").value.includes("Sipho M, GK, 1") && doc.getElementById("pick").hidden);
+  doc.getElementById("about").value = "Updated from the edit page"; doc.getElementById("save").click(); await sleep(40);
+  ok("edit page demands under-18 tick", /tick/i.test(doc.getElementById("msg").textContent) && dbGet("clubs/umz").about.includes("Hello"));
+  doc.getElementById("consent").checked = true; doc.getElementById("save").click(); await sleep(40);
+  ok("edit page saves", /Saved/.test(doc.getElementById("msg").textContent) && dbGet("clubs/umz").about === "Updated from the edit page");
+  dom.window.close();
+  dom = await open("edit.html", { search: "?t=" + atok }); doc = dom.window.document;
+  ok("admin sees club picker with 6 clubs", !doc.getElementById("pick").hidden && doc.querySelectorAll("#club option").length === 6);
+  doc.getElementById("club").value = "kwa"; doc.getElementById("club").dispatchEvent(new dom.window.Event("change")); await sleep(60);
+  ok("admin picker loads other club", doc.getElementById("about").value === "Admin wrote this");
+  dom.window.close();
+  dom = await open("edit.html", { search: "?t=bad" }); doc = dom.window.document;
+  ok("bad edit link shows expired message", /expired/i.test(doc.getElementById("who").textContent) && doc.getElementById("ed").hidden);
+  dom.window.close();
+
+  section("9. Site files");
+  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html"], missing = new Set();
+  pages.forEach((f) => {
+    const s = fs.readFileSync(ROOT + "/" + f, "utf8");
+    ok(f + " has title, viewport, one h1", /<title>.+<\/title>/.test(s) && /viewport-fit=cover/.test(s) && (s.replace(/<script[\s\S]*?<\/script>/g, "").match(/<h1/g) || []).length <= 1);
+    ok(f + " has theme switcher with 7 swatches", (s.match(/class="sw /g) || []).length === 7);
+    [...s.matchAll(/(?:href|src)="([^"#:]+)(#[^"]*)?"/g)].forEach((m) => { if (!/^(https?|mailto|data)/.test(m[1]) && !fs.existsSync(ROOT + "/" + m[1])) missing.add(m[1]); });
+  });
+  console.log("  links to files not in the project:", [...missing].join(", ") || "none");
+  const idx = fs.readFileSync(ROOT + "/index.html", "utf8"); ok("anchors #how and #join exist", /id="how"/.test(idx) && /id="join"/.test(idx));
+  ["seed.json", "database.rules.json", "manifest.webmanifest", "package.json"].forEach((f) => { try { JSON.parse(fs.readFileSync(ROOT + "/" + f, "utf8")); ok(f + " is valid JSON", true); } catch (e) { ok(f + " is valid JSON", false); } });
+  ok("manifest icon file exists", fs.existsSync(ROOT + "/favicon.svg"));
+  ok("gitignore protects .env", /^\.env$/m.test(fs.readFileSync(ROOT + "/.gitignore", "utf8")));
+
+  console.log(`\nRESULT: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error("CRASH", e); process.exit(2); });
