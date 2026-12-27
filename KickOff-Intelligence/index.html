@@ -2,426 +2,157 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KickOff Intelligence</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KickOff Intelligence | KickOff Mzansi</title>
+  <meta name="description" content="Pick any two football teams and get an AI match prediction with probabilities, a key factor and a tactical breakdown.">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script>try{var t=localStorage.getItem("km-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root{--theme-red:#A8271F;--theme-blue:#001489;--theme-white:#FFFFFF;--theme-green:#007749;--theme-black:#111111;--theme-yellow:#FFB81C;--theme-accent:var(--theme-green);--theme-accent-ink:#FFFFFF;
+--bg:#111111;--card:#1C1C1C;--tx:#FFFFFF;--mut:#B8B8B0;--line:#303030;--hl:#FFB81C;color-scheme:dark;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root{--bg:#FFFFFF;--card:#F5F5F0;--tx:#111111;--mut:#555550;--line:#DADAD2;--hl:#001489;color-scheme:light}}
+[data-theme="red"]{--theme-accent:var(--theme-red);--theme-accent-ink:#FFFFFF}
+[data-theme="blue"]{--theme-accent:var(--theme-blue);--theme-accent-ink:#FFFFFF}
+[data-theme="white"]{--theme-accent:var(--theme-white);--theme-accent-ink:#111111}
+[data-theme="green"]{--theme-accent:var(--theme-green);--theme-accent-ink:#FFFFFF}
+[data-theme="black"]{--theme-accent:var(--theme-black);--theme-accent-ink:#FFFFFF}
+[data-theme="yellow"]{--theme-accent:var(--theme-yellow);--theme-accent-ink:#111111}
+.flag{height:8px;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background:linear-gradient(90deg,var(--theme-red) 0 16.66%,var(--theme-white) 16.66% 33.33%,var(--theme-green) 33.33% 50%,var(--theme-yellow) 50% 66.66%,var(--theme-blue) 66.66% 83.33%,var(--theme-black) 83.33% 100%)}
+.brand{font:700 20px "Bricolage Grotesque",sans-serif}
+.brand b{color:var(--hl)}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+header a.brand{display:block}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative}
+.menu summary{list-style:none;cursor:pointer;font:500 15px "DM Sans",sans-serif;border:1px solid var(--line);border-radius:8px;padding:9px 14px;background:var(--card)}
+.menu summary::-webkit-details-marker{display:none}
+.menu[open] summary{border-color:var(--hl)}
+.menu nav{position:absolute;right:0;top:calc(100% + 8px);min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:10;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.menu nav a{display:block;padding:12px;border-radius:8px}
+.menu nav a:hover{background:var(--line)}
+.menu nav a[aria-current="page"]{color:var(--hl);font-weight:500}
+html[data-theme="red"]{--hl:#FF8A80}
+html[data-theme="blue"]{--hl:#8EA2FF}
+html[data-theme="white"]{--hl:#FFFFFF}
+html[data-theme="green"]{--hl:#4BD39B}
+html[data-theme="black"]{--hl:#FFFFFF;--bg:#000000;--card:#0D0D0D;--line:#2A2A2A;--theme-accent:#1E1E1E;--theme-accent-ink:#FFFFFF}
+html[data-theme="yellow"]{--hl:#FFB81C}
+@media (prefers-color-scheme:light){
+html[data-theme="red"]{--hl:#A8271F}
+html[data-theme="blue"]{--hl:#001489}
+html[data-theme="white"]{--hl:#111111}
+html[data-theme="green"]{--hl:#007749}
+html[data-theme="black"]{--hl:#111111;--bg:#FFFFFF;--card:#F5F5F0;--line:#DADAD2;--theme-accent:#111111;--theme-accent-ink:#FFFFFF}
+html[data-theme="yellow"]{--hl:#7A5300}
+}
+html[data-theme] button:not(.sw),html[data-theme] .btn{border-color:var(--hl)}
+.menu nav{min-width:250px}
+.themes{border-top:1px solid var(--line);margin-top:6px;padding:12px 12px 8px}
+.themes span{display:block;color:var(--mut);font-size:13px;margin-bottom:8px}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw[aria-pressed="true"]{outline:2px solid var(--tx);outline-offset:2px}
+.sw.red{background:#A8271F}
+.sw.blue{background:#001489}
+.sw.white{background:#FFFFFF}
+.sw.green{background:#007749}
+.sw.black{background:#111111}
+.sw.yellow{background:#FFB81C}
+.sw.flag{background:linear-gradient(135deg,#A8271F 0 25%,#007749 25% 50%,#FFB81C 50% 75%,#001489 75%)}
+footer a{color:var(--hl)}
+.brand b{color:var(--hl)}
 
-    :root {
-      --pitch: #0a1f0f;
-      --surface: #0f2a15;
-      --card: #132d19;
-      --line: #1e4a28;
-      --grass: #1a5c28;
-      --gold: #c9a84c;
-      --gold-dim: #8a6f2e;
-      --white: #f0f4f1;
-      --muted: #6b8c72;
-      --danger: #e05252;
-      --font-display: 'Bebas Neue', sans-serif;
-      --font-body: 'Inter', sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-    }
-
-    body {
-      background: var(--pitch);
-      color: var(--white);
-      font-family: var(--font-body);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    /* PITCH LINES BACKGROUND */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image:
-        linear-gradient(90deg, transparent 49.5%, rgba(255,255,255,0.03) 49.5%, rgba(255,255,255,0.03) 50.5%, transparent 50.5%),
-        linear-gradient(0deg, transparent 49.5%, rgba(255,255,255,0.03) 49.5%, rgba(255,255,255,0.03) 50.5%, transparent 50.5%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 0 20px 80px; }
-
-    /* HEADER */
-    header {
-      padding: 48px 0 32px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 40px;
-    }
-
-    .logo-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .logo-icon {
-      width: 36px;
-      height: 36px;
-      background: var(--gold);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    h1 {
-      font-family: var(--font-display);
-      font-size: clamp(36px, 8vw, 56px);
-      letter-spacing: 2px;
-      color: var(--white);
-      line-height: 1;
-    }
-
-    h1 span { color: var(--gold); }
-
-    .tagline {
-      font-size: 13px;
-      color: var(--muted);
-      font-family: var(--font-mono);
-      margin-top: 6px;
-      letter-spacing: 0.5px;
-    }
-
-    /* FORM CARD */
-    .match-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      padding: 32px;
-      margin-bottom: 24px;
-    }
-
-    .vs-row {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 16px;
-      align-items: end;
-      margin-bottom: 24px;
-    }
-
-    .team-input-group label {
-      display: block;
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--gold);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-    }
-
-    .team-input-group input {
-      width: 100%;
-      background: var(--pitch);
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      color: var(--white);
-      font-family: var(--font-body);
-      font-size: 15px;
-      padding: 12px 14px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .team-input-group input:focus { border-color: var(--gold); }
-    .team-input-group input::placeholder { color: var(--muted); }
-
-    .vs-divider {
-      font-family: var(--font-display);
-      font-size: 28px;
-      color: var(--muted);
-      text-align: center;
-      padding-bottom: 10px;
-      letter-spacing: 2px;
-    }
-
-    .context-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .context-row select {
-      width: 100%;
-      background: var(--pitch);
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      color: var(--white);
-      font-family: var(--font-body);
-      font-size: 14px;
-      padding: 11px 14px;
-      outline: none;
-      cursor: pointer;
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b8c72' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 14px center;
-      transition: border-color 0.2s;
-    }
-
-    .context-row select:focus { border-color: var(--gold); }
-
-    .context-row label {
-      display: block;
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--gold);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-    }
-
-    .predict-btn {
-      width: 100%;
-      background: var(--gold);
-      color: var(--pitch);
-      border: none;
-      border-radius: 3px;
-      font-family: var(--font-display);
-      font-size: 20px;
-      letter-spacing: 2px;
-      padding: 16px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-    }
-
-    .predict-btn:hover { background: #d9b85c; }
-    .predict-btn:active { transform: scale(0.99); }
-    .predict-btn:disabled { background: var(--gold-dim); cursor: not-allowed; }
-
-    /* RESULT SECTION */
-    #result { display: none; }
-
-    .result-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .result-header {
-      background: var(--grass);
-      padding: 20px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .result-title {
-      font-family: var(--font-display);
-      font-size: 13px;
-      letter-spacing: 2px;
-      color: rgba(255,255,255,0.7);
-    }
-
-    .confidence-badge {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--gold);
-      background: rgba(201,168,76,0.15);
-      border: 1px solid var(--gold-dim);
-      padding: 4px 10px;
-      border-radius: 2px;
-    }
-
-    .verdict-row {
-      padding: 28px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .verdict-teams {
-      font-family: var(--font-display);
-      font-size: clamp(22px, 5vw, 32px);
-      letter-spacing: 1px;
-      margin-bottom: 6px;
-    }
-
-    .verdict-teams .winner { color: var(--gold); }
-    .verdict-teams .loser { color: var(--muted); }
-
-    .verdict-label {
-      font-size: 12px;
-      font-family: var(--font-mono);
-      color: var(--muted);
-    }
-
-    /* PROBABILITY BAR */
-    .prob-bar-wrap {
-      padding: 20px 28px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .prob-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-family: var(--font-mono);
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .prob-bar {
-      height: 6px;
-      background: var(--line);
-      border-radius: 3px;
-      overflow: hidden;
-    }
-
-    .prob-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--gold), #8fd48f);
-      border-radius: 3px;
-      transition: width 1s cubic-bezier(0.4,0,0.2,1);
-      width: 0%;
-    }
-
-    /* REASONING */
-    .reasoning-wrap {
-      padding: 24px 28px;
-    }
-
-    .reasoning-label {
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--gold);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 14px;
-    }
-
-    #reasoning-text {
-      font-size: 14px;
-      line-height: 1.75;
-      color: rgba(240,244,241,0.85);
-      white-space: pre-wrap;
-    }
-
-    /* FACTORS */
-    .factors-wrap {
-      padding: 0 28px 28px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .factor-chip {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      padding: 10px 14px;
-      font-size: 12px;
-      font-family: var(--font-mono);
-    }
-
-    .factor-chip .fk { color: var(--muted); margin-bottom: 2px; font-size: 10px; text-transform: uppercase; }
-    .factor-chip .fv { color: var(--white); font-size: 13px; }
-
-    /* LOADING */
-    .loading-state {
-      padding: 48px 28px;
-      text-align: center;
-    }
-
-    .loader {
-      width: 40px;
-      height: 40px;
-      border: 2px solid var(--line);
-      border-top-color: var(--gold);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 16px;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .loading-text {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    /* ERROR */
-    .error-state {
-      padding: 28px;
-      border-top: 1px solid var(--danger);
-      font-size: 14px;
-      color: var(--danger);
-      font-family: var(--font-mono);
-    }
-
-    /* FOOTER */
-    footer {
-      margin-top: 48px;
-      padding-top: 24px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .footer-left {
-      font-size: 12px;
-      font-family: var(--font-mono);
-      color: var(--muted);
-    }
-
-    .ibm-badge {
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--gold-dim);
-      border: 1px solid var(--gold-dim);
-      padding: 4px 10px;
-      border-radius: 2px;
-    }
-
-    @media (max-width: 480px) {
-      .vs-row { grid-template-columns: 1fr; }
-      .vs-divider { padding: 0; }
-      .context-row { grid-template-columns: 1fr; }
-      .factors-wrap { grid-template-columns: 1fr; }
-      .match-card { padding: 20px; }
-    }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--font-display:'Bebas Neue',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'JetBrains Mono',monospace}
+body{background:var(--bg);color:var(--tx);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(90deg,transparent 49.5%,rgba(128,128,128,.08) 49.5%,rgba(128,128,128,.08) 50.5%,transparent 50.5%),linear-gradient(0deg,transparent 49.5%,rgba(128,128,128,.08) 49.5%,rgba(128,128,128,.08) 50.5%,transparent 50.5%);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:0 20px 60px}
+.topbar{padding:14px 0;border-bottom:1px solid var(--line)}
+header{padding:32px 0 28px;margin-bottom:28px}
+.logo-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.logo-icon{width:36px;height:36px;background:var(--theme-accent);color:var(--theme-accent-ink);border:1px solid var(--hl);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+h1{font-family:var(--font-display);font-size:clamp(36px,8vw,56px);letter-spacing:2px;color:var(--tx);line-height:1;font-weight:400}
+h1 span{color:var(--hl)}
+.tagline{font-size:13px;color:var(--mut);font-family:var(--font-mono);margin-top:6px;letter-spacing:.5px}
+.match-card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:32px;margin-bottom:24px}
+.vs-row{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:end;margin-bottom:24px}
+.team-input-group label,.context-row label{display:block;font-size:11px;font-family:var(--font-mono);color:var(--hl);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.team-input-group input,.context-row select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:3px;color:var(--tx);font-family:var(--font-body);font-size:15px;padding:12px 14px;outline:none;transition:border-color .2s}
+.team-input-group input:focus,.context-row select:focus{border-color:var(--hl)}
+.team-input-group input::placeholder{color:var(--mut)}
+.vs-divider{font-family:var(--font-display);font-size:28px;color:var(--mut);text-align:center;padding-bottom:10px;letter-spacing:2px}
+.context-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}
+.context-row select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8a80' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.predict-btn{width:100%;background:var(--theme-accent);color:var(--theme-accent-ink);border:1px solid var(--theme-accent);border-radius:3px;font-family:var(--font-display);font-size:20px;letter-spacing:2px;padding:16px;cursor:pointer;transition:filter .2s,transform .1s}
+.predict-btn:hover{filter:brightness(1.12)}
+.predict-btn:active{transform:scale(.99)}
+.predict-btn:disabled{opacity:.55;cursor:not-allowed}
+#result{display:none}
+.result-card{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.result-header{background:var(--theme-blue);padding:20px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.result-title{font-family:var(--font-display);font-size:14px;letter-spacing:2px;color:rgba(255,255,255,.85)}
+.confidence-badge{font-family:var(--font-mono);font-size:12px;color:#fff;border:1px solid rgba(255,255,255,.6);padding:4px 10px;border-radius:2px}
+.verdict-row{padding:28px;border-bottom:1px solid var(--line)}
+.verdict-teams{font-family:var(--font-display);font-size:clamp(22px,5vw,32px);letter-spacing:1px;margin-bottom:6px}
+.verdict-teams .winner{color:var(--hl)}
+.verdict-teams .loser{color:var(--mut)}
+.verdict-label{font-size:12px;font-family:var(--font-mono);color:var(--mut)}
+.prob-bar-wrap{padding:20px 28px;border-bottom:1px solid var(--line)}
+.prob-labels{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-family:var(--font-mono);color:var(--mut);margin-bottom:8px}
+.prob-bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.prob-fill{height:100%;background:linear-gradient(90deg,var(--hl),var(--theme-green));border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1);width:0%}
+.reasoning-wrap{padding:24px 28px}
+.reasoning-label{font-size:11px;font-family:var(--font-mono);color:var(--hl);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+#reasoning-text{font-size:14px;line-height:1.75;color:var(--tx);white-space:pre-wrap}
+.factors-wrap{padding:0 28px 28px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.factor-chip{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:10px 14px;font-size:12px;font-family:var(--font-mono)}
+.factor-chip .fk{color:var(--mut);margin-bottom:2px;font-size:10px;text-transform:uppercase}
+.factor-chip .fv{color:var(--tx);font-size:13px}
+.loading-state{padding:48px 28px;text-align:center}
+.loader{width:40px;height:40px;border:2px solid var(--line);border-top-color:var(--hl);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:var(--font-mono);font-size:13px;color:var(--mut)}
+.error-state{padding:24px 28px;background:var(--theme-red);color:#fff;font-size:14px;font-family:var(--font-mono)}
+footer{margin-top:48px}
+footer p{margin-bottom:6px}
+.ai-badge{font-size:11px;font-family:var(--font-mono);color:var(--hl);border:1px solid var(--hl);padding:2px 8px;border-radius:999px;margin-left:6px;white-space:nowrap}
+@media (max-width:480px){.vs-row{grid-template-columns:1fr}.vs-divider{padding:0}.context-row{grid-template-columns:1fr}.factors-wrap{grid-template-columns:1fr}.match-card{padding:20px}}
   </style>
 </head>
 <body>
+<div class="flag" role="presentation"></div>
 <div class="wrap">
+
+  <div class="bar topbar"><a class="brand" href="../index.html">KickOff <b>Mzansi</b></a><details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="../index.html">Home</a><a href="../league.html">Demo league</a><a href="index.html" aria-current="page">KickOff Intelligence (AI predictor)</a><a href="../league.html#leaderboard">Fan leaderboard</a><a href="../index.html#how">How it works</a><a href="../index.html#join">Join the pilot</a><a href="../privacy.html">Privacy</a><div class="themes" role="group" aria-label="Colour theme"><span>Colour theme</span><div class="sws"><button type="button" class="sw red" data-t="red" aria-label="Red theme" aria-pressed="false"></button><button type="button" class="sw blue" data-t="blue" aria-label="Blue theme" aria-pressed="false"></button><button type="button" class="sw white" data-t="white" aria-label="White theme" aria-pressed="false"></button><button type="button" class="sw green" data-t="green" aria-label="Green theme" aria-pressed="false"></button><button type="button" class="sw black" data-t="black" aria-label="Black theme" aria-pressed="false"></button><button type="button" class="sw yellow" data-t="yellow" aria-label="Yellow theme" aria-pressed="false"></button><button type="button" class="sw flag" data-t="" aria-label="Flag colours, default" aria-pressed="false"></button></div></div></nav></details></div>
 
   <header>
     <div class="logo-row">
-      <div class="logo-icon">⚽</div>
-      <div>
-        <h1>KICKOFF <span>INTELLIGENCE</span></h1>
-      </div>
+      <div class="logo-icon">&#9917;</div>
+      <div><h1>KICKOFF <span>INTELLIGENCE</span></h1></div>
     </div>
-    <p class="tagline">// AI-powered match prediction — powered by IBM Granite</p>
+    <p class="tagline">// AI-powered match prediction</p>
   </header>
 
   <div class="match-card">
     <div class="vs-row">
       <div class="team-input-group">
-        <label>Home Team</label>
-        <input type="text" id="home-team" placeholder="e.g. Kaizer Chiefs" />
+        <label for="home-team">Home Team</label>
+        <input type="text" id="home-team" maxlength="40" placeholder="e.g. Kaizer Chiefs" />
       </div>
       <div class="vs-divider">VS</div>
       <div class="team-input-group">
-        <label>Away Team</label>
-        <input type="text" id="away-team" placeholder="e.g. Orlando Pirates" />
+        <label for="away-team">Away Team</label>
+        <input type="text" id="away-team" maxlength="40" placeholder="e.g. Orlando Pirates" />
       </div>
     </div>
 
     <div class="context-row">
       <div>
-        <label>Competition</label>
+        <label for="competition">Competition</label>
         <select id="competition">
           <option value="PSL">PSL (South Africa)</option>
           <option value="Premier League">Premier League</option>
@@ -433,7 +164,7 @@
         </select>
       </div>
       <div>
-        <label>Match Stage</label>
+        <label for="stage">Match Stage</label>
         <select id="stage">
           <option value="Regular Season">Regular Season</option>
           <option value="Knockout">Knockout / Cup</option>
@@ -444,174 +175,122 @@
       </div>
     </div>
 
-    <button class="predict-btn" id="predict-btn" onclick="predict()">ANALYSE MATCH</button>
+    <button class="predict-btn" id="predict-btn" type="button" onclick="predict()">ANALYSE MATCH</button>
   </div>
 
-  <div id="result">
-    <div class="result-card">
-      <div id="result-inner"></div>
-    </div>
+  <div id="result" aria-live="polite">
+    <div class="result-card"><div id="result-inner"></div></div>
   </div>
 
   <footer>
-    <span class="footer-left">Built for BemyApp June Challenge 2025</span>
-    <span class="ibm-badge">IBM GRANITE POWERED</span>
+    <p>Built for the BeMyApp June Challenge <span class="ai-badge">AI POWERED</span></p>
+    <p><a href="../privacy.html">Privacy</a></p>
+    <p>Made by <a href="https://izzy-10.github.io">Izzy</a></p>
   </footer>
 
 </div>
 
 <script>
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pct = n => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+  let typingRun = 0;
+
   async function predict() {
+    const btn = document.getElementById('predict-btn');
+    if (btn.disabled) return;
     const home = document.getElementById('home-team').value.trim();
     const away = document.getElementById('away-team').value.trim();
     const competition = document.getElementById('competition').value;
     const stage = document.getElementById('stage').value;
-
-    if (!home || !away) {
-      alert('Enter both team names to continue.');
-      return;
-    }
-
-    const btn = document.getElementById('predict-btn');
     const resultEl = document.getElementById('result');
     const inner = document.getElementById('result-inner');
 
+    resultEl.style.display = 'block';
+    if (!home || !away) {
+      inner.innerHTML = '<div class="error-state">Enter both team names to continue.</div>';
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'ANALYSING...';
-    resultEl.style.display = 'block';
-    inner.innerHTML = `
-      <div class="loading-state">
-        <div class="loader"></div>
-        <p class="loading-text">IBM Granite is reading the match...</p>
-      </div>`;
-
+    inner.innerHTML = '<div class="loading-state"><div class="loader"></div><p class="loading-text">The AI is reading the match...</p></div>';
     resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const prompt = `You are an elite football analyst with deep knowledge of tactics, team form, and match psychology.
-
-Analyse this upcoming match and predict the outcome with reasoning:
-
-HOME TEAM: ${home}
-AWAY TEAM: ${away}
-COMPETITION: ${competition}
-STAGE: ${stage}
-
-Respond ONLY with valid JSON in this exact format, no extra text, no markdown:
-{
-  "winner": "team name or DRAW",
-  "home_win_probability": number between 0 and 100,
-  "draw_probability": number between 0 and 100,
-  "away_win_probability": number between 0 and 100,
-  "confidence": "HIGH" or "MEDIUM" or "LOW",
-  "predicted_score": "e.g. 2-1",
-  "key_factor": "single most decisive factor in 6 words or less",
-  "home_strength": "one short phrase",
-  "away_strength": "one short phrase",
-  "reasoning": "3-4 sentence tactical reasoning explaining why this outcome is likely. Be specific about playing styles, form, and match context."
-}`;
-
     try {
-      const matchPrompt = `You are an elite football analyst. Predict this match outcome.
-HOME: ${home}, AWAY: ${away}, COMPETITION: ${competition}, STAGE: ${stage}
-Respond ONLY with JSON no markdown: {"winner":"team or DRAW","home_win_probability":0,"draw_probability":0,"away_win_probability":0,"confidence":"HIGH","predicted_score":"2-1","key_factor":"phrase","home_strength":"phrase","away_strength":"phrase","reasoning":"3 sentences"}`;
-
       const response = await fetch('/api/predict', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ home, away, competition, stage })
       });
+      let result;
+      try { result = await response.json(); } catch (e) { throw new Error('The server sent an unexpected reply.'); }
+      if (!response.ok || result.error) throw new Error(result.error || 'Request failed (' + response.status + ')');
 
-      const result = await response.json();
-      if (result.error) throw new Error(result.error);
-
-      const isHomeWinner = result.winner.toLowerCase().includes(home.toLowerCase());
-      const isAwayWinner = result.winner.toLowerCase().includes(away.toLowerCase());
-      const isDraw = result.winner === 'DRAW' || result.winner.toLowerCase() === 'draw';
-
-      const winnerLabel = isDraw ? 'DRAW PREDICTED' : `${result.winner} TO WIN`;
-      const barWidth = isHomeWinner ? result.home_win_probability : isAwayWinner ? result.away_win_probability : result.draw_probability;
+      const winner = String(result.winner || '');
+      const lw = winner.toLowerCase();
+      const isDraw = lw === 'draw';
+      const isHomeWinner = !isDraw && lw.includes(home.toLowerCase());
+      const isAwayWinner = !isDraw && lw.includes(away.toLowerCase());
+      const winnerLabel = isDraw ? 'DRAW PREDICTED' : (winner ? esc(winner) + ' TO WIN' : 'NO CLEAR WINNER');
+      const barWidth = isHomeWinner ? pct(result.home_win_probability) : isAwayWinner ? pct(result.away_win_probability) : pct(result.draw_probability);
 
       inner.innerHTML = `
         <div class="result-header">
           <span class="result-title">MATCH PREDICTION</span>
-          <span class="confidence-badge">${result.confidence} CONFIDENCE</span>
+          <span class="confidence-badge">${esc(result.confidence || 'MEDIUM')} CONFIDENCE</span>
         </div>
-
         <div class="verdict-row">
           <div class="verdict-teams">
-            <span class="${isHomeWinner ? 'winner' : 'loser'}">${home}</span>
-            <span style="color:var(--muted);font-size:0.7em"> ${result.predicted_score} </span>
-            <span class="${isAwayWinner ? 'winner' : 'loser'}">${away}</span>
+            <span class="${isHomeWinner ? 'winner' : 'loser'}">${esc(home)}</span>
+            <span style="color:var(--mut);font-size:0.7em"> ${esc(result.predicted_score)} </span>
+            <span class="${isAwayWinner ? 'winner' : 'loser'}">${esc(away)}</span>
           </div>
           <div class="verdict-label">${winnerLabel}</div>
         </div>
-
         <div class="prob-bar-wrap">
           <div class="prob-labels">
-            <span>${home} ${result.home_win_probability}%</span>
-            <span>Draw ${result.draw_probability}%</span>
-            <span>${away} ${result.away_win_probability}%</span>
+            <span>${esc(home)} ${pct(result.home_win_probability)}%</span>
+            <span>Draw ${pct(result.draw_probability)}%</span>
+            <span>${esc(away)} ${pct(result.away_win_probability)}%</span>
           </div>
-          <div class="prob-bar">
-            <div class="prob-fill" id="prob-fill"></div>
-          </div>
+          <div class="prob-bar"><div class="prob-fill" id="prob-fill"></div></div>
         </div>
-
         <div class="factors-wrap">
-          <div class="factor-chip">
-            <div class="fk">Key Factor</div>
-            <div class="fv">${result.key_factor}</div>
-          </div>
-          <div class="factor-chip">
-            <div class="fk">Competition</div>
-            <div class="fv">${competition} — ${stage}</div>
-          </div>
-          <div class="factor-chip">
-            <div class="fk">${home} Strength</div>
-            <div class="fv">${result.home_strength}</div>
-          </div>
-          <div class="factor-chip">
-            <div class="fk">${away} Strength</div>
-            <div class="fv">${result.away_strength}</div>
-          </div>
+          <div class="factor-chip"><div class="fk">Key Factor</div><div class="fv">${esc(result.key_factor)}</div></div>
+          <div class="factor-chip"><div class="fk">Competition</div><div class="fv">${esc(competition)} - ${esc(stage)}</div></div>
+          <div class="factor-chip"><div class="fk">${esc(home)} Strength</div><div class="fv">${esc(result.home_strength)}</div></div>
+          <div class="factor-chip"><div class="fk">${esc(away)} Strength</div><div class="fv">${esc(result.away_strength)}</div></div>
         </div>
-
         <div class="reasoning-wrap">
           <div class="reasoning-label">// Tactical Breakdown</div>
           <div id="reasoning-text"></div>
         </div>`;
 
-      setTimeout(() => {
-        const fill = document.getElementById('prob-fill');
-        if (fill) fill.style.width = barWidth + '%';
-      }, 100);
+      setTimeout(() => { const fill = document.getElementById('prob-fill'); if (fill) fill.style.width = barWidth + '%'; }, 100);
 
-      // Typewriter effect for reasoning
       const reasoningEl = document.getElementById('reasoning-text');
-      const text = result.reasoning;
+      const text = String(result.reasoning || '');
+      const run = ++typingRun;
       let i = 0;
       const type = () => {
-        if (i < text.length) {
-          reasoningEl.textContent += text[i++];
-          setTimeout(type, 12);
-        }
+        if (run !== typingRun || i >= text.length) return;
+        reasoningEl.textContent += text[i++];
+        setTimeout(type, 12);
       };
       type();
-
     } catch (err) {
-      inner.innerHTML = `<div class="error-state">⚠ Analysis failed. Check your connection and try again.<br><small>${err.message}</small></div>`;
+      inner.innerHTML = '<div class="error-state">Analysis failed. Check your connection and try again.<br><small>' + esc(err.message) + '</small></div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'ANALYSE MATCH';
     }
-
-    btn.disabled = false;
-    btn.textContent = 'ANALYSE MATCH';
   }
 
-  // Enter key support
   document.addEventListener('keydown', e => {
-    if (e.key === 'Enter') predict();
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (e.key === 'Enter' && (tag === 'INPUT' || tag === 'SELECT')) predict();
   });
 </script>
-  <script src="menu.js" data-base="../"></script>
+<script src="../site.js"></script>
 </body>
 </html>
-
