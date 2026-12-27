@@ -3,7 +3,7 @@ const { JSDOM } = require("jsdom");
 const ROOT = require("path").resolve(__dirname, "..");
 Object.assign(process.env, { FIREBASE_DB_URL: "http://db", FIREBASE_DB_SECRET: "sekret", ADMIN_NUMBERS: "27700000001",
   WHATSAPP_PHONE_NUMBER_ID: "1", WHATSAPP_TOKEN: "t", WHATSAPP_VERIFY_TOKEN: "vt", WHATSAPP_APP_SECRET: "appsecret",
-  AI_API_KEY: "k", AI_MODEL: "m", SITE_URL: "https://site.test" });
+  HASH_SALT: "test-salt", AI_API_KEY: "k", AI_MODEL: "m", SITE_URL: "https://site.test" });
 
 // ---- in-memory Firebase + fake Meta + fake AI
 const store = JSON.parse(fs.readFileSync(ROOT + "/seed.json", "utf8"));
@@ -29,7 +29,7 @@ global.fetch = async (url, o = {}) => {
   throw new Error("unexpected fetch " + url);
 };
 const wa = require(ROOT + "/api/whatsapp.js"), prof = require(ROOT + "/api/profile.js"),
-  predict = require(ROOT + "/api/fanpredict.js"), proxy = require(ROOT + "/api/predict.js"), lb = require(ROOT + "/api/leaderboard.js");
+  predict = require(ROOT + "/api/fanpredict.js"), proxy = require(ROOT + "/api/predict.js"), sess = require(ROOT + "/api/session.js"), lb = require(ROOT + "/api/leaderboard.js");
 
 let pass = 0, fail = 0;
 const ok = (label, cond, extra) => { if (cond) pass++; else { fail++; console.log("  FAIL:", label, extra !== undefined ? JSON.stringify(extra) : ""); } };
@@ -169,14 +169,15 @@ const D = (c) => c.repeat(24);
   const pageFetch = (url, o = {}) => (async () => {
     const u = new URL(url, SITE + "league.html");
     if (u.hostname === "kickoff-mzansi-default-rtdb.firebaseio.com") { const p = u.pathname.slice(1).replace(/\.json$/, ""); return publicRoots.has(ps(p)[0]) ? R(dbGet(p)) : R({ error: "Permission denied" }, false, 401); }
+    if (u.pathname === "/api/session") return wrap((o.method || "GET") === "GET" ? await api(sess, "GET", null, Object.fromEntries(u.searchParams)) : await api(sess, "POST", JSON.parse(o.body)));
     if (u.pathname === "/api/predict") return wrap(await api(proxy, "POST", JSON.parse(o.body)));
     if (u.pathname === "/api/fanpredict") return wrap(await api(predict, "POST", JSON.parse(o.body)));
     if (u.pathname === "/api/leaderboard") return wrap(await api(lb, "GET", null, Object.fromEntries(u.searchParams)));
     if (u.pathname === "/api/profile") return wrap((o.method || "GET") === "GET" ? await api(prof, "GET", null, Object.fromEntries(u.searchParams)) : await api(prof, "POST", JSON.parse(o.body)));
     throw new Error("page fetch " + url);
   })();
-  const open = async (file, { hash = "", search = "", fetchImpl = pageFetch } = {}) => {
-    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { w.fetch = fetchImpl; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; } });
+  const open = async (file, { hash = "", search = "", fetchImpl = pageFetch, storage = {}, light = false } = {}) => {
+    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { Object.entries(storage).forEach(([k, v]) => w.localStorage.setItem(k, v)); w.matchMedia = (q) => ({ matches: light && /light/.test(q), addEventListener() {} }); w.fetch = fetchImpl; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; } });
     dom.window.eval(fs.readFileSync(ROOT + "/site.js", "utf8")); await sleep(80); return dom;
   };
   const go = async (dom, hash) => { dom.window.location.hash = hash; await sleep(60); return dom.window.document.getElementById("app").textContent; };
@@ -257,11 +258,73 @@ const D = (c) => c.repeat(24);
   ok("page does not mention IBM Granite", !/granite/i.test(fs.readFileSync(ROOT + "/KickOff-Intelligence/index.html", "utf8")));
   dom.window.close();
 
+  section("11. Appearance (system, light, dark)");
+  dom = await open("league.html"); doc = dom.window.document;
+  ok("defaults to System", doc.documentElement.getAttribute("data-mode") === "dark" && doc.querySelector('.md[data-m="system"]').getAttribute("aria-pressed") === "true");
+  doc.querySelector('.md[data-m="light"]').click();
+  ok("Light applies, is saved, and recolours the browser bar", doc.documentElement.getAttribute("data-mode") === "light" && dom.window.localStorage.getItem("km-mode") === "light" && doc.querySelector('meta[name="theme-color"]').getAttribute("content") === "#FFFFFF");
+  doc.querySelector('.md[data-m="system"]').click();
+  ok("System clears the saved choice", dom.window.localStorage.getItem("km-mode") === null && doc.documentElement.getAttribute("data-mode") === "dark");
+  doc.querySelector('.md[data-m="dark"]').click(); ok("Dark applies and is saved", doc.documentElement.getAttribute("data-mode") === "dark" && dom.window.localStorage.getItem("km-mode") === "dark");
+  dom.window.close();
+  dom = await open("league.html", { light: true }); ok("System follows a light phone", dom.window.document.documentElement.getAttribute("data-mode") === "light"); dom.window.close();
+  dom = await open("league.html", { light: true, storage: { "km-mode": "dark" } }); ok("Dark choice beats a light phone", dom.window.document.documentElement.getAttribute("data-mode") === "dark"); dom.window.close();
+  const cssText = fs.readFileSync(ROOT + "/style.css", "utf8");
+  ok("stylesheet has forced-light rules and a system fallback", /html\[data-mode="light"\]/.test(cssText) && /html:not\(\[data-mode\]\)/.test(cssText));
+
+  section("12. Sign in with WhatsApp");
+  const FAN = "27766666666";
+  h = await hook(FAN, "LOGIN"); const code = (h.text.match(/signin\.html\?c=([a-f0-9]{32})/) || [])[1];
+  ok("LOGIN sends a one-time link", !!code && dbGet("private/logins/" + code).role === "fan");
+  dom = await open("signin.html", { search: "?c=" + code }); doc = dom.window.document; await sleep(80);
+  const fanSes = JSON.parse(dom.window.localStorage.getItem("km-session") || "null");
+  ok("link signs the fan in", fanSes && /^[a-f0-9]{32}$/.test(fanSes.sid) && fanSes.role === "fan" && /You are signed in/.test(doc.getElementById("box").textContent));
+  ok("login code is single-use and leaves the address bar", dbGet("private/logins/" + code) === null && !/c=/.test(dom.window.location.search));
+  ok("menu shows signed-in state, no edit link for a fan", /Signed in: Fan/.test(doc.querySelector(".acct").textContent) && doc.querySelector(".acct-edit").hidden);
+  ok("fan code is salted, not a plain hash of the number", fanSes.uid.length === 16 && fanSes.uid !== crypto.createHash("sha256").update(FAN).digest("hex").slice(0, 16));
+  dom.window.close();
+  dom = await open("signin.html", { search: "?c=" + code }); ok("reusing a login link is refused", /expired or was already used/.test(dom.window.document.getElementById("box").textContent)); dom.window.close();
+  dom = await open("signin.html", { search: "?c=" + "0".repeat(32) }); ok("made-up login link is refused", /expired or was already used/.test(dom.window.document.getElementById("box").textContent)); dom.window.close();
+  dom = await open("signin.html"); ok("signed-out page explains the steps", /Send the word LOGIN/.test(dom.window.document.getElementById("box").textContent)); dom.window.close();
+  h = await hook(M, "LOGIN"); const mcode = (h.text.match(/c=([a-f0-9]{32})/) || [])[1];
+  dom = await open("signin.html", { search: "?c=" + mcode }); doc = dom.window.document; await sleep(80);
+  const mses = JSON.parse(dom.window.localStorage.getItem("km-session"));
+  ok("manager signs in with their club", mses.role === "manager" && mses.club === "umz" && /Umlazi Rovers/.test(doc.getElementById("box").textContent) && !doc.querySelector(".acct-edit").hidden);
+  dom.window.close();
+  h = await hook(A, "LOGIN"); const acode = (h.text.match(/c=([a-f0-9]{32})/) || [])[1]; ok("admin login is marked admin", dbGet("private/logins/" + acode).role === "admin");
+  dom = await open("edit.html", { storage: { "km-session": JSON.stringify(mses) } }); doc = dom.window.document; await sleep(100);
+  ok("edit page works from the session, no link needed", /Club manager: Umlazi Rovers/.test(doc.getElementById("who").textContent)); dom.window.close();
+  r = await api(sess, "GET", null, { sid: mses.sid }); ok("whoami returns role and club name", r.code === 200 && r.out.role === "manager" && r.out.clubName === "Umlazi Rovers");
+  r = await api(sess, "GET", null, { sid: "a".repeat(32) }); ok("unknown session refused", r.code === 401);
+  r = await api(sess, "GET", null, { sid: "../private" }); ok("badly formed session id refused", r.code === 401);
+  r = await api(prof, "GET", null, { t: mses.sid }); ok("manager session opens only their club", r.code === 200 && r.out.club === "umz" && Object.keys(r.out.teams).length === 1);
+  r = await api(prof, "GET", null, { t: fanSes.sid }); ok("fan session cannot open the club editor", r.code >= 400);
+  r = await api(prof, "POST", { t: fanSes.sid, club: "umz", consent: true, profile: { about: "hacked" } }); ok("fan session cannot write a club", r.code >= 400 && dbGet("clubs/umz").about !== "hacked");
+  r = await api(predict, "POST", { sid: fanSes.sid, fixture: id1, nick: "Lwazi", h: 2, a: 2 }); ok("signed-in prediction is stored under the fan's code", r.code === 200 && dbGet("predictions/" + id1 + "/" + fanSes.uid).n === "Lwazi");
+  r = await api(predict, "POST", { sid: "b".repeat(32), fixture: id1, nick: "X1", h: 1, a: 1 }); ok("fake session cannot predict", r.code === 401);
+  dom = await open("league.html", { storage: { "km-session": JSON.stringify(fanSes) } }); doc = dom.window.document; await go(dom, "#match-" + id1);
+  doc.getElementById("ph").value = "1"; doc.getElementById("pa").value = "0"; doc.getElementById("pn").value = "Lwazi"; await dom.window.sv(id1); await sleep(40);
+  ok("page predicts as the signed-in fan on another phone", /Saved: 1 - 0/.test(doc.getElementById("pm").textContent) && dbGet("predictions/" + id1 + "/" + fanSes.uid).h === 1 && Object.keys(dbGet("predictions/" + id1)).filter((k) => k.length === 16).length === 1);
+  dom.window.close();
+  dbSet("private/sessions/" + fanSes.sid + "/exp", Date.now() - 1);
+  r = await api(predict, "POST", { sid: fanSes.sid, fixture: id1, nick: "Lwazi", h: 0, a: 0 }); ok("expired session cannot predict", r.code === 401);
+  r = await api(sess, "GET", null, { sid: fanSes.sid }); ok("expired session is refused", r.code === 401);
+  dbSet("private/sessions/" + fanSes.sid + "/exp", Date.now() + 86400000);
+  dom = await open("signin.html", { storage: { "km-session": JSON.stringify(fanSes) } }); doc = dom.window.document; await sleep(80);
+  ok("signed-in page offers sign out", /You are signed in/.test(doc.getElementById("box").textContent) && !!doc.getElementById("out"));
+  doc.getElementById("out").click(); await sleep(80);
+  ok("sign out clears the phone and the server", dom.window.localStorage.getItem("km-session") === null && dbGet("private/sessions/" + fanSes.sid) === null && /Sign in with WhatsApp/.test(doc.getElementById("box").textContent));
+  dom.window.close();
+  dom = await open("signin.html", { storage: { "km-session": JSON.stringify(fanSes) } }); await sleep(80);
+  ok("a session deleted on the server is cleared from the phone", /expired/.test(dom.window.document.getElementById("box").textContent) && dom.window.localStorage.getItem("km-session") === null); dom.window.close();
+  ok("no phone numbers stored after sign-ins", ![A, M, N, M2, M3, M4, FAN].some((n) => JSON.stringify(store).includes(n)));
+
   section("9. Site files");
-  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "KickOff-Intelligence/index.html"], missing = new Set();
+  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "signin.html", "KickOff-Intelligence/index.html"], missing = new Set();
   pages.forEach((f) => {
     const s = fs.readFileSync(ROOT + "/" + f, "utf8");
     ok(f + " has title, viewport, one h1", /<title>.+<\/title>/.test(s) && /viewport-fit=cover/.test(s) && (s.replace(/<script[\s\S]*?<\/script>/g, "").match(/<h1/g) || []).length <= 1);
+    ok(f + " header shows the logo", /<a class="brand"[^>]*><svg class="logo"/.test(s));
     ok(f + " has theme switcher with 7 swatches", (s.match(/class="sw /g) || []).length === 7);
     [...s.matchAll(/(?:href|src)="([^"#:]+)(#[^"]*)?"/g)].forEach((m) => { if (!/^(https?|mailto|data)/.test(m[1]) && !fs.existsSync(require("path").resolve(ROOT, require("path").dirname(f), m[1]))) missing.add(m[1]); });
   });

@@ -37,7 +37,7 @@ Made by Izzy, https://izzy-10.github.io
 - `index.html` landing page, `league.html` live league, `privacy.html` POPIA privacy notice, `404.html` not-found page
 - `style.css` shared theme, `site.js` menu behaviour, `favicon.svg` and `manifest.webmanifest` for the icon and installable app
 - `robots.txt`, `vercel.json` (security headers), `.gitignore` (keeps your `.env` secrets out of GitHub)
-- `api/whatsapp.js`, `seed.json`, `database.rules.json` for the bot and database
+- `api/` (bot, profiles, predictions, leaderboard, sign-in session, AI proxy), `signin.html`, `config.js`, `seed.json`, `database.rules.json`
 
 Still to add: `sitemap.xml` once you have your final domain, and PNG app icons (192 and 512) for installing on Android.
 
@@ -122,3 +122,29 @@ Format: `Sat 2 Jan 15:00`. The weekday must match the date and the bot checks it
 - The logo is the name with the six-colour line, with no icon. It sits inline in every page header, and it follows the theme: KICKOFF takes the text colour and MZANSI takes the highlight colour.
 - `logos/` holds the stacked and one-line versions for dark and light backgrounds, as SVG (transparent) and PNG (solid background).
 - `og-image.png` is the 1200x630 picture shown when the site link is shared on WhatsApp or social media. It points at `https://kick-off-mzansi.vercel.app/og-image.png`, so change that address in `index.html` if your domain changes.
+
+## Appearance (System, Light, Dark)
+
+- The menu has an Appearance row. **System** follows the phone's light or dark setting and updates live. **Light** and **Dark** override it. The choice is saved on the phone, and the browser bar colour follows it.
+- It works together with the six colour themes, so any colour can be used in light or dark.
+
+## Sign in with WhatsApp
+
+No passwords. How it works:
+
+1. The visitor taps **Sign in** (top of the menu) and then **Sign in with WhatsApp**, or sends `LOGIN` to the bot.
+2. The bot replies with a link that works once, for 10 minutes.
+3. Tapping it signs them in on that phone for 30 days. **Sign out** is on the same page and deletes the session.
+
+What signing in gives:
+- **Fans:** their predictions follow them to any phone they sign in on.
+- **Club managers and admins:** an **Edit my club** link in the menu, with no need to ask for a new link each time.
+
+Setup:
+- Put your bot's WhatsApp number in `config.js` (international form, no plus, for example `27712345678`). Without it, the page just tells people to send `LOGIN`.
+- Set `HASH_SALT` in Vercel to a long random phrase. It keeps the stored codes from being turned back into phone numbers. Change it only before launch, because changing it later makes everyone's code different, which breaks manager links and fan history.
+- `api/session.js` handles the exchange. Sessions live under `private/sessions` in Firebase, which no browser can read.
+
+Good to know:
+- A session keeps the role it was created with for 30 days. If you remove someone from `ADMIN_NUMBERS` or change a manager, delete their entry under `private/sessions` in the Firebase console to cut them off at once.
+- WhatsApp only lets the bot reply to people who have messaged it recently, which is why sign-in starts from the person sending `LOGIN`. That also means there are no codes to send out and no SMS costs.

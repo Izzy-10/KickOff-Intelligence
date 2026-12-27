@@ -7,7 +7,7 @@ const clean = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").trim().s
 
 async function session(t) {
   if (!/^[a-f0-9]{32}$/.test(t || "")) return null;
-  const s = await get(`private/tokens/${t}`);
+  const s = (await get(`private/tokens/${t}`)) || (await get(`private/sessions/${t}`));
   return s && s.exp > Date.now() ? s : null;
 }
 

@@ -9,7 +9,8 @@ const FALLBACK_TEAMS = {
   cha: "Chatsworth City", lam: "Lamontville Lions", cle: "Clermont FC",
 };
 
-const hash = (n) => crypto.createHash("sha256").update(String(n)).digest("hex").slice(0, 16);
+// Set HASH_SALT in Vercel to a long random phrase. It makes the stored codes impossible to turn back into phone numbers.
+const hash = (n) => crypto.createHmac("sha256", process.env.HASH_SALT || "kickoff-mzansi").update(String(n)).digest("hex").slice(0, 16);
 const dbUrl = (p) => `${DB}/${p}.json${DB_SECRET ? `?auth=${DB_SECRET}` : ""}`;
 const dbGet = async (p) => (await fetch(dbUrl(p))).json();
 const dbPut = async (p, v) => fetch(dbUrl(p), { method: "PUT", body: JSON.stringify(v) });
@@ -114,6 +115,14 @@ async function handleText(from, text) {
   const me = hash(from);
   const cmd = text.trim();
 
+  if (/^(login|sign ?in)$/i.test(cmd)) {
+    const admin = ADMINS.includes(from);
+    const mgr = admin ? null : await dbGet(`private/managers/${me}`);
+    const code = crypto.randomBytes(16).toString("hex");
+    await dbPut(`private/logins/${code}`, { uid: me, role: admin ? "admin" : mgr ? "manager" : "fan", club: mgr ? mgr.club : null, exp: Date.now() + 10 * 60 * 1000 });
+    return reply(from, `Tap to sign in to KickOff Mzansi. The link works once, for 10 minutes:\n${process.env.SITE_URL}/signin.html?c=${code}`);
+  }
+
   if (/^edit$/i.test(cmd)) {
     const admin = ADMINS.includes(from);
     const mgr = admin ? null : await dbGet(`private/managers/${me}`);
@@ -214,7 +223,7 @@ async function handleText(from, text) {
 
   const m = cmd.match(/^(?:result\s+)?(.+?)\s+(\d{1,2})\s*[-:]\s*(\d{1,2})\s+(.+)$/i);
   if (!m) {
-    return reply(from, "KickOff Mzansi score bot.\nClub managers and admins can send a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX\nAdmins add a fixture with: FIXTURE umz v ina Sat 2 Jan 15:00 (also FIXTURES, PREVIEW <code>, RESCHEDULE <code> Sat 9 Jan 15:00, CANCEL <code>)");
+    return reply(from, "KickOff Mzansi score bot.\nClub managers and admins can send a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo sign in on the website: LOGIN\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX\nAdmins add a fixture with: FIXTURE umz v ina Sat 2 Jan 15:00 (also FIXTURES, PREVIEW <code>, RESCHEDULE <code> Sat 9 Jan 15:00, CANCEL <code>)");
   }
   const home = findTeam(m[1], teams), away = findTeam(m[4], teams);
   if (!home || !away || home === away) {

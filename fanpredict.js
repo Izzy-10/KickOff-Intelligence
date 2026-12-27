@@ -9,10 +9,18 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." });
   const b = req.body || {};
-  const id = String(b.id || ""), fid = String(b.fixture || "");
+  let id = String(b.id || "");
+  const fid = String(b.fixture || "");
   const nick = clean(b.nick, 20), h = Number(b.h), a = Number(b.a);
 
-  if (!/^[a-f0-9]{24}$/.test(id)) return res.status(400).json({ error: "Could not identify this phone. Allow site storage and try again." });
+  if (b.sid !== undefined) {
+    const sid = String(b.sid);
+    const s = /^[a-f0-9]{32}$/.test(sid) ? await get(`private/sessions/${sid}`) : null;
+    if (!s || s.exp < Date.now()) return res.status(401).json({ error: "Your sign-in has expired. Sign in again." });
+    id = s.uid;
+  } else if (!/^[a-f0-9]{24}$/.test(id)) {
+    return res.status(400).json({ error: "Could not identify this phone. Allow site storage and try again." });
+  }
   if (!/^\w{1,30}$/.test(fid)) return res.status(400).json({ error: "Unknown match." });
   if (nick.length < 2) return res.status(400).json({ error: "Enter a nickname of at least 2 letters." });
   if (![h, a].every((n) => Number.isInteger(n) && n >= 0 && n <= 20)) return res.status(400).json({ error: "Goals must be whole numbers from 0 to 20." });
