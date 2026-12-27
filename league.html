@@ -81,7 +81,7 @@ if(n.length<2){o.className="err";o.textContent="Enter a nickname of at least 2 l
 P[id]=[+h,+a];try{localStorage.setItem("km-picks",JSON.stringify(P));localStorage.setItem("km-nick",n)}catch(e){}
 if(demo){o.className="ok";o.textContent="Saved on this phone: "+h+" - "+a+" (sample league)";return}
 const u=uid();if(!u){o.className="err";o.textContent="Allow site storage so we can recognise your phone.";return}
-try{const r=await fetch("api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fixture:id,id:u,nick:n,h:+h,a:+a})});const j=await r.json();if(!r.ok)throw new Error(j.error);o.className="ok";o.textContent="Saved: "+h+" - "+a}
+try{const r=await fetch("api/fanpredict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fixture:id,id:u,nick:n,h:+h,a:+a})});const j=await r.json();if(!r.ok)throw new Error(j.error);o.className="ok";o.textContent="Saved: "+h+" - "+a}
 catch(e){o.className="err";o.textContent=e.message||"Could not save. Try again."}}
 function board(){setTimeout(loadBoard,0);return '<a class="back" href="#league">Back to league</a><h1>Fan leaderboard</h1><p class="sub">3 points for the exact score, 1 point for the right result. Only verified results are scored.</p><div id="lb"><p class="sub">Loading...</p></div>'}
 async function loadBoard(){const el=document.getElementById("lb");if(!el)return;

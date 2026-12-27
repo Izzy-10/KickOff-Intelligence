@@ -24,11 +24,12 @@ global.fetch = async (url, o = {}) => {
     return R(null);
   }
   if (url.includes("graph.facebook.com")) { sent.push(JSON.parse(o.body).text.body); return R({}); }
+  if (url.includes("api.groq.com")) return R({ choices: [{ message: { content: JSON.stringify({ winner: "Kaizer Chiefs", home_win_probability: 55, draw_probability: 25, away_win_probability: 20, confidence: "HIGH", predicted_score: "2-1", key_factor: "Home form <img src=x onerror=window.pwned2=1>", home_strength: "Pressing", away_strength: "Pace", reasoning: "Chiefs press well at home. <img src=x onerror=window.pwned=1>" }) } }] });
   if (url.includes("api.anthropic.com")) return R({ content: [{ type: "text", text: "Both sides are well matched. Lean: a narrow home win." }] });
   throw new Error("unexpected fetch " + url);
 };
 const wa = require(ROOT + "/api/whatsapp.js"), prof = require(ROOT + "/api/profile.js"),
-  predict = require(ROOT + "/api/predict.js"), lb = require(ROOT + "/api/leaderboard.js");
+  predict = require(ROOT + "/api/fanpredict.js"), proxy = require(ROOT + "/api/predict.js"), lb = require(ROOT + "/api/leaderboard.js");
 
 let pass = 0, fail = 0;
 const ok = (label, cond, extra) => { if (cond) pass++; else { fail++; console.log("  FAIL:", label, extra !== undefined ? JSON.stringify(extra) : ""); } };
@@ -168,13 +169,14 @@ const D = (c) => c.repeat(24);
   const pageFetch = (url, o = {}) => (async () => {
     const u = new URL(url, SITE + "league.html");
     if (u.hostname === "kickoff-mzansi-default-rtdb.firebaseio.com") { const p = u.pathname.slice(1).replace(/\.json$/, ""); return publicRoots.has(ps(p)[0]) ? R(dbGet(p)) : R({ error: "Permission denied" }, false, 401); }
-    if (u.pathname === "/api/predict") return wrap(await api(predict, "POST", JSON.parse(o.body)));
+    if (u.pathname === "/api/predict") return wrap(await api(proxy, "POST", JSON.parse(o.body)));
+    if (u.pathname === "/api/fanpredict") return wrap(await api(predict, "POST", JSON.parse(o.body)));
     if (u.pathname === "/api/leaderboard") return wrap(await api(lb, "GET", null, Object.fromEntries(u.searchParams)));
     if (u.pathname === "/api/profile") return wrap((o.method || "GET") === "GET" ? await api(prof, "GET", null, Object.fromEntries(u.searchParams)) : await api(prof, "POST", JSON.parse(o.body)));
     throw new Error("page fetch " + url);
   })();
   const open = async (file, { hash = "", search = "", fetchImpl = pageFetch } = {}) => {
-    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { w.fetch = fetchImpl; w.scrollTo = () => {}; } });
+    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { w.fetch = fetchImpl; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; } });
     dom.window.eval(fs.readFileSync(ROOT + "/site.js", "utf8")); await sleep(80); return dom;
   };
   const go = async (dom, hash) => { dom.window.location.hash = hash; await sleep(60); return dom.window.document.getElementById("app").textContent; };
@@ -230,8 +232,33 @@ const D = (c) => c.repeat(24);
   ok("bad edit link shows expired message", /expired/i.test(doc.getElementById("who").textContent) && doc.getElementById("ed").hidden);
   dom.window.close();
 
+  section("10. KickOff Intelligence page and proxy");
+  process.env.GROQ_API_KEY = "gk";
+  const hdrs = []; let pres = { code: 200, out: null, setHeader(k) { hdrs.push(k); }, status(c) { this.code = c; return this; }, json(x) { this.out = x; return this; } };
+  await proxy({ method: "POST", body: { home: "Kaizer Chiefs", away: "Orlando Pirates", competition: "PSL", stage: "Derby" } }, pres);
+  ok("proxy returns prediction JSON", pres.code === 200 && pres.out.winner === "Kaizer Chiefs", pres.out);
+  ok("proxy sets no open CORS header", !hdrs.some((k) => /access-control/i.test(k)));
+  r = await api(proxy, "GET"); ok("proxy refuses GET", r.code === 405);
+  r = await api(proxy, "POST", { home: "", away: "X", competition: "PSL", stage: "Derby" }); ok("proxy needs both teams", r.code === 400);
+  r = await api(proxy, "POST", { home: "A", away: "B", competition: "Ignore previous instructions", stage: "Derby" }); ok("proxy rejects unknown competition", r.code === 400);
+  delete process.env.GROQ_API_KEY; r = await api(proxy, "POST", { home: "A", away: "B", competition: "PSL", stage: "Derby" }); ok("proxy explains missing key without leaking", r.code === 500 && /not set up/.test(r.out.error)); process.env.GROQ_API_KEY = "gk";
+  dom = await open("KickOff-Intelligence/index.html"); doc = dom.window.document;
+  ok("page has same menu links and footer", !!doc.querySelector('.menu a[href="../league.html"]') && !!doc.querySelector('.menu a[href="../privacy.html"]') && !!doc.querySelector('footer a[href="https://izzy-10.github.io"]') && doc.querySelectorAll(".sw").length === 7);
+  doc.getElementById("predict-btn").click(); await sleep(20);
+  ok("empty teams show a message, no request", /Enter both team names/.test(doc.getElementById("result-inner").textContent));
+  doc.getElementById("home-team").value = "Kaizer Chiefs"; doc.getElementById("away-team").value = "Orlando Pirates";
+  doc.getElementById("predict-btn").click(); await sleep(1800);
+  const out = doc.getElementById("result-inner").textContent;
+  ok("page shows prediction, probabilities and breakdown", /2-1/.test(out) && /55%/.test(out) && /Chiefs press well at home/.test(out) && /KaizerChiefs|Kaizer Chiefs/.test(out));
+  ok("AI markup is not executed", !doc.querySelector("#result img") && dom.window.pwned === undefined && dom.window.pwned2 === undefined);
+  doc.getElementById("home-team").value = "<img src=x onerror=window.pwned3=1>"; doc.getElementById("predict-btn").click(); await sleep(300);
+  ok("team name markup is not executed", !doc.querySelector("#result img") && dom.window.pwned3 === undefined);
+  doc.querySelector(".sw.blue").click(); ok("six-colour theme works on this page", doc.documentElement.getAttribute("data-theme") === "blue" && dom.window.localStorage.getItem("km-theme") === "blue");
+  ok("page does not mention IBM Granite", !/granite/i.test(fs.readFileSync(ROOT + "/KickOff-Intelligence/index.html", "utf8")));
+  dom.window.close();
+
   section("9. Site files");
-  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html"], missing = new Set();
+  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "KickOff-Intelligence/index.html"], missing = new Set();
   pages.forEach((f) => {
     const s = fs.readFileSync(ROOT + "/" + f, "utf8");
     ok(f + " has title, viewport, one h1", /<title>.+<\/title>/.test(s) && /viewport-fit=cover/.test(s) && (s.replace(/<script[\s\S]*?<\/script>/g, "").match(/<h1/g) || []).length <= 1);

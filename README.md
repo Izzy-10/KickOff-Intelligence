@@ -44,7 +44,7 @@ Still to add: a social share image (1200x630 PNG), `sitemap.xml` once you have y
 ## Menu and themes
 
 - The menu has six colour themes (red, blue, white, green, black, yellow) plus the default flag colours. The choice is saved on each visitor's phone.
-- The menu links to `KickOff-Intelligence/index.html`. Copy your KickOff-Intelligence folder (its `index.html` and `README.md`) into the root of this project so that path works. If that app calls an `/api/...` proxy function, copy that function into this project's `api/` folder too, and add its environment variables in Vercel.
+- The menu links to `KickOff-Intelligence/index.html`, which has the same menu and themes.
 
 ## Firebase rules
 
@@ -52,13 +52,11 @@ Still to add: a social share image (1200x630 PNG), `sitemap.xml` once you have y
 - `firestore.rules` and `storage.rules`: lock Firestore and Storage completely. If you enabled either in the console, paste these in too, because new projects often start in test mode, which is open to everyone. You don't need to turn them on at all.
 - The bot saves who sent or confirmed a result under `private/`, so the public `results/` data holds only the match, never the sender codes.
 
-## Menu inside KickOff-Intelligence
+## KickOff-Intelligence (the AI predictor page)
 
-Copy `KickOff-Intelligence/menu.js` next to your app's `index.html`, then add this line just before `</body>` in that `index.html`:
-
-    <script src="menu.js" data-base="../"></script>
-
-It adds a floating Menu button at the top right and doesn't change your app's own styling. `data-base` is the path from the app back to the site root. If the app is hosted somewhere else, use the full site address instead, for example `data-base="https://your-site.vercel.app/"`.
+- `KickOff-Intelligence/index.html` now has the same menu, six colour themes and footer as the rest of the site. It loads `../site.js`, so keep `site.js` in the project root.
+- Its proxy is `api/predict.js`. It needs `GROQ_API_KEY` in Vercel and optionally `GROQ_MODEL`. It calls Groq running Llama 3.3, **not IBM Granite**, so don't describe it as Granite unless you change the proxy.
+- The fan predictions function is separate (`api/fanpredict.js`), so the two never clash.
 
 ## Club and admin profiles
 
@@ -85,14 +83,14 @@ Only numbers in `ADMIN_NUMBERS` can use these:
 - `PREVIEW f1abc` rewrites the AI preview for a fixture, for example after new results come in.
 - `RESCHEDULE f1abc Sat 9 Jan 15:00` changes the date or time, for example after a postponement.
 - `CANCEL f1abc` removes a fixture.
-- When a result is sent for a fixture's two teams, that fixture leaves "Next up" automatically.
+- When a result is verified, that fixture leaves "Next up" automatically.
 - `MANAGER umz 27712345678` links a club manager, as before.
 
 The AI preview uses only verified results (each team's last five and the head-to-head), so it never invents facts. Set `AI_API_KEY` and `AI_MODEL` in Vercel. `AI_BASE_URL` defaults to the Anthropic API. If your IBM Granite layer is Anthropic-compatible, put its address in `AI_BASE_URL` and its model name in `AI_MODEL`. Without these settings, fixtures still save and the preview is skipped.
 
 ## Fan leaderboard
 
-- Fans save a prediction with a nickname on any upcoming match. It is sent to `api/predict.js` and stored under `predictions/` in Firebase, which nobody can read from a browser.
+- Fans save a prediction with a nickname on any upcoming match. It is sent to `api/fanpredict.js` and stored under `predictions/` in Firebase, which nobody can read from a browser.
 - `api/leaderboard.js` scores every prediction against the first verified result for the same two teams that came after it: 3 points for the exact score, 1 point for the right result (win, draw or loss).
 - The leaderboard page is `league.html#leaderboard`, and it is in the menu. Only nicknames and points are shown. Nobody sees anyone else's picks.
 - A fan is identified by a random code stored on their phone, so clearing site data or switching phones starts them fresh. There is no login yet.
@@ -102,3 +100,19 @@ The AI preview uses only verified results (each team's last five and the head-to
 ## Kickoff times
 
 Format: `Sat 2 Jan 15:00`. The weekday must match the date and the bot checks it, so a wrong day or month is caught. The year is worked out automatically: dates already past this year roll into next year, and a kickoff time that has already passed is refused.
+
+## Who can send and confirm results
+
+- **Admins** (`ADMIN_NUMBERS`): can send any result, and it is verified straight away. They can also confirm or dispute any result.
+- **Club managers** (linked with `MANAGER`): can send a result only for a match their own club played, for example `Umlazi Rovers 2-1 KwaMashu Stars`. The bot replies with a code, and the result stays pending.
+- **Confirming:** the other club's manager, or an admin, replies `CONFIRM <code>`. The sender can never confirm their own result. Pending results never count towards the table, the leaderboard or a fixture.
+- **Disputing:** an admin, or a manager of either club in that match, replies `DISPUTE <code>`.
+- **Anyone else** gets a polite refusal, so strangers can't fill the league with fake scores or close fixtures.
+
+## Testing
+
+`tests/e2e.js` runs the whole flow in one go with a fake Firebase, WhatsApp and AI: webhook security, managers, profiles, fixtures, predictions, results, the leaderboard, and the real pages in a simulated browser. Run it with:
+
+    cd tests
+    npm install
+    npm test
