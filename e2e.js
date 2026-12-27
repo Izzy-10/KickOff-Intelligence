@@ -263,7 +263,7 @@ const D = (c) => c.repeat(24);
     const s = fs.readFileSync(ROOT + "/" + f, "utf8");
     ok(f + " has title, viewport, one h1", /<title>.+<\/title>/.test(s) && /viewport-fit=cover/.test(s) && (s.replace(/<script[\s\S]*?<\/script>/g, "").match(/<h1/g) || []).length <= 1);
     ok(f + " has theme switcher with 7 swatches", (s.match(/class="sw /g) || []).length === 7);
-    [...s.matchAll(/(?:href|src)="([^"#:]+)(#[^"]*)?"/g)].forEach((m) => { if (!/^(https?|mailto|data)/.test(m[1]) && !fs.existsSync(ROOT + "/" + m[1])) missing.add(m[1]); });
+    [...s.matchAll(/(?:href|src)="([^"#:]+)(#[^"]*)?"/g)].forEach((m) => { if (!/^(https?|mailto|data)/.test(m[1]) && !fs.existsSync(require("path").resolve(ROOT, require("path").dirname(f), m[1]))) missing.add(m[1]); });
   });
   console.log("  links to files not in the project:", [...missing].join(", ") || "none");
   const idx = fs.readFileSync(ROOT + "/index.html", "utf8"); ok("anchors #how and #join exist", /id="how"/.test(idx) && /id="join"/.test(idx));
