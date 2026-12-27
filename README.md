@@ -39,7 +39,7 @@ Made by Izzy, https://izzy-10.github.io
 - `robots.txt`, `vercel.json` (security headers), `.gitignore` (keeps your `.env` secrets out of GitHub)
 - `api/whatsapp.js`, `seed.json`, `database.rules.json` for the bot and database
 
-Still to add: a social share image (1200x630 PNG), `sitemap.xml` once you have your final domain, and PNG app icons (192 and 512) for installing on Android.
+Still to add: `sitemap.xml` once you have your final domain, and PNG app icons (192 and 512) for installing on Android.
 
 ## Menu and themes
 
@@ -116,3 +116,9 @@ Format: `Sat 2 Jan 15:00`. The weekday must match the date and the bot checks it
     cd tests
     npm install
     npm test
+
+## Logo
+
+- The logo is the name with the six-colour line, with no icon. It sits inline in every page header, and it follows the theme: KICKOFF takes the text colour and MZANSI takes the highlight colour.
+- `logos/` holds the stacked and one-line versions for dark and light backgrounds, as SVG (transparent) and PNG (solid background).
+- `og-image.png` is the 1200x630 picture shown when the site link is shared on WhatsApp or social media. It points at `https://kick-off-mzansi.vercel.app/og-image.png`, so change that address in `index.html` if your domain changes.
