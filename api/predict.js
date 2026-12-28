@@ -1,4 +1,4 @@
-// Prediction proxy for KickOff Intelligence (KickOff-Intelligence/index.html).
+// Prediction proxy for KickOff Intelligence (KickOff-Intelligence/KickOff-Intelligence/index.html).
 // Keeps the Groq key on the server. Needs GROQ_API_KEY in Vercel. GROQ_MODEL is optional.
 const COMPETITIONS = ["PSL", "Premier League", "Champions League", "La Liga", "AFCON", "World Cup", "Friendly"];
 const STAGES = ["Regular Season", "Knockout", "Derby", "Final", "Relegation"];
