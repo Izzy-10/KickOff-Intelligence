@@ -166,3 +166,7 @@ Good to know:
 - **Admins** (numbers in `ADMIN_NUMBERS`) add fixtures, previews and managers on WhatsApp.
 - **Demo account** is for practising. It needs nothing from the server.
 - Data lives in Firebase. The pages read it directly. Only the `api/` functions on Vercel can write to it.
+
+## Site check
+
+Open `https://YOUR-SITE.vercel.app/status.html` and tap **Run check**. It shows, in plain words, which pages and `api` functions are deployed, which Vercel settings are missing (names only, never the values), and whether the database is reachable. **Copy results** puts a plain-text summary on the clipboard to paste into a chat. `status.html` is a normal page, so it can sit at the repo root. `api/health.js` is the small function that reports which settings exist.

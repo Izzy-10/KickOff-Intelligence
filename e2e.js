@@ -381,8 +381,44 @@ const D = (c) => c.repeat(24);
   dom.window.close();
   dom = await open("signin.html"); ok("sign-in page offers the demo account", !!dom.window.document.querySelector('a[href="demo.html"].btn')); dom.window.close();
 
+  section("14. Site check page");
+  const mkRoutes = (routes) => (url) => (async () => {
+    const u = new URL(url, SITE + "status.html");
+    if (u.hostname === "kickoff-mzansi-default-rtdb.firebaseio.com") { if (routes.dbFail) throw new Error("offline"); const d = routes.db; return { ok: d.status < 400, status: d.status, text: async () => d.body || "" }; }
+    const path = u.pathname.slice(1);
+    if (path.startsWith("api/")) { const a = (routes.api || {})[path.slice(4)] || { status: 404, body: "NOT_FOUND" }; return { ok: a.status < 400, status: a.status, text: async () => a.body || "" }; }
+    const file = ROOT + "/" + path;
+    if (fs.existsSync(file)) return { ok: true, status: 200, text: async () => fs.readFileSync(file, "utf8") };
+    return { ok: false, status: 404, text: async () => "" };
+  })();
+  const healthBody = JSON.stringify({ ok: true, env: { WHATSAPP_TOKEN: true, WHATSAPP_PHONE_NUMBER_ID: true, WHATSAPP_VERIFY_TOKEN: true, WHATSAPP_APP_SECRET: true, FIREBASE_DB_URL: true, FIREBASE_DB_SECRET: true, ADMIN_NUMBERS: true, SITE_URL: true, HASH_SALT: false, GROQ_API_KEY: true, AI_API_KEY: false, AI_MODEL: false } });
+  dom = await open("status.html", { fetchImpl: mkRoutes({ db: { status: 200, body: "null" } }) }); doc = dom.window.document; await sleep(250);
+  let chk = doc.getElementById("out").textContent;
+  ok("check flags every missing api function", (chk.match(/NOT FOUND/g) || []).length === 7);
+  ok("check explains the api folder problem", /inside a folder called api/.test(doc.getElementById("hint").textContent));
+  ok("check reports the site pages are present", /Page league\.html/.test(chk) && !/Page [a-z.]+\s*not on the site/.test(chk));
+  ok("check reports an empty database as connected", /connected, but no league yet/.test(chk));
+  dom.window.close();
+  dom = await open("status.html", { fetchImpl: mkRoutes({ api: { whatsapp: { status: 403, body: "Forbidden" }, session: { status: 401 }, profile: { status: 401 }, fanpredict: { status: 405 }, leaderboard: { status: 500, body: "FUNCTION_INVOCATION_FAILED" }, predict: { status: 405 }, health: { status: 200, body: healthBody } }, db: { status: 200, body: JSON.stringify({ teams: { a: "A", b: "B" } }) } }) }); doc = dom.window.document; await sleep(250);
+  chk = doc.getElementById("out").textContent;
+  ok("check shows found functions", /WhatsApp bot \(api\/whatsapp\)\s*found \(status 403\)/.test(chk) && !/NOT FOUND/.test(chk));
+  ok("check flags a function that crashes", /Leaderboard \(api\/leaderboard\)\s*found, but it crashed/.test(chk));
+  ok("check lists missing Vercel settings by name only", /missing: HASH_SALT/.test(chk) && !/sekret|appsecret/.test(chk));
+  ok("check reports connected database with team count", /connected, 2 teams/.test(chk));
+  ok("no api hint when functions exist", doc.getElementById("hint").textContent === "");
+  doc.getElementById("copy").click(); await sleep(30);
+  ok("copy results gives a plain-text summary", /FAIL\s+Vercel settings/.test(doc.getElementById("hint").textContent) && /OK\s+Page index\.html/.test(doc.getElementById("hint").textContent));
+  dom.window.close();
+  dom = await open("status.html", { fetchImpl: mkRoutes({ api: {}, db: { status: 401, body: "denied" } }) }); await sleep(250);
+  ok("check explains database rules blocking reads", /rules block reading/.test(dom.window.document.getElementById("out").textContent)); dom.window.close();
+  dom = await open("status.html", { fetchImpl: mkRoutes({ api: {}, dbFail: true, db: {} }) }); await sleep(250);
+  ok("check explains an unreachable database", /Database \(.*\)\s*could not reach|could not reach it/.test(dom.window.document.getElementById("out").textContent)); dom.window.close();
+  const hres = { code: 200, out: null, setHeader() {}, status(c) { this.code = c; return this; }, json(x) { this.out = x; return this; } };
+  require(ROOT + "/api/health.js")({ method: "GET" }, hres);
+  ok("health reports yes/no only, never values", hres.code === 200 && Object.values(hres.out.env).every((v) => typeof v === "boolean") && !JSON.stringify(hres.out).includes("sekret"));
+
   section("9. Site files");
-  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "signin.html", "demo.html", "KickOff-Intelligence/index.html"], missing = new Set();
+  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "signin.html", "demo.html", "status.html", "KickOff-Intelligence/index.html"], missing = new Set();
   pages.forEach((f) => {
     const s = fs.readFileSync(ROOT + "/" + f, "utf8");
     ok(f + " has title, viewport, one h1", /<title>.+<\/title>/.test(s) && /viewport-fit=cover/.test(s) && (s.replace(/<script[\s\S]*?<\/script>/g, "").match(/<h1/g) || []).length <= 1);
