@@ -148,3 +148,21 @@ Setup:
 Good to know:
 - A session keeps the role it was created with for 30 days. If you remove someone from `ADMIN_NUMBERS` or change a manager, delete their entry under `private/sessions` in the Firebase console to cut them off at once.
 - WhatsApp only lets the bot reply to people who have messaged it recently, which is why sign-in starts from the person sending `LOGIN`. That also means there are no codes to send out and no SMS costs.
+
+## Demo account (practice league)
+
+- `demo.html` lets anyone practise running a league, with no WhatsApp, no sign-in and no server. It is saved only on that phone, so the real league is never touched.
+- From the menu (**Sign in**, then **Open the demo account**), pick **Start from the sample league** or **Start empty**. Then edit the league details, add or remove teams, add fixtures (with a date and kickoff time) and save results. Verified results count in the table straight away.
+- While the demo league is switched on, the league page shows it instead of the built-in sample and says so at the top. Switch it off, or delete it, and the site goes back to the real league (or, if the database isn't connected, the built-in sample).
+- The built-in sample stays in the code as the fallback. It is never deleted, only hidden while your demo league is on.
+- Demo predictions are saved on the phone only and do not reach the real leaderboard.
+- Once a demo league exists, **Manage demo league** appears in the menu.
+
+## How the pieces fit together
+
+- **Visitors** see the league pages with no sign-in: table, fixtures, results, club pages, AI previews.
+- **Fans** can sign in with WhatsApp so their predictions follow them between phones.
+- **Club managers** (linked by an admin) send their club's results on WhatsApp and edit their club page.
+- **Admins** (numbers in `ADMIN_NUMBERS`) add fixtures, previews and managers on WhatsApp.
+- **Demo account** is for practising. It needs nothing from the server.
+- Data lives in Firebase. The pages read it directly. Only the `api/` functions on Vercel can write to it.

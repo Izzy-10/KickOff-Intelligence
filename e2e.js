@@ -184,7 +184,7 @@ const D = (c) => c.repeat(24);
   const names = store.league.teams;
 
   let dom = await open("league.html"); let doc = dom.window.document;
-  ok("live data, no sample banner", !/Showing sample data/.test(doc.getElementById("app").textContent));
+  ok("live data, no sample banner", !/Showing the sample league/.test(doc.getElementById("app").textContent));
   const exp = {}; Object.keys(names).forEach((k) => (exp[k] = { p: 0, gf: 0, ga: 0, pts: 0 }));
   Object.values(store.results).filter((x) => x.status === "verified").forEach((x) => { const H = exp[x.home], Aw = exp[x.away]; H.p++; Aw.p++; H.gf += x.hs; H.ga += x.as; Aw.gf += x.as; Aw.ga += x.hs; if (x.hs > x.as) H.pts += 3; else if (x.hs < x.as) Aw.pts += 3; else { H.pts++; Aw.pts++; } });
   const rows = [...doc.querySelectorAll("#app tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent));
@@ -214,7 +214,7 @@ const D = (c) => c.repeat(24);
   dom.window.close();
 
   dom = await open("league.html", { fetchImpl: () => Promise.reject(new Error("offline")) }); doc = dom.window.document;
-  ok("offline falls back to sample league", /Showing sample data/.test(doc.getElementById("app").textContent) && doc.querySelectorAll("#app tbody tr").length === 6);
+  ok("offline falls back to sample league", /Showing the sample league/.test(doc.getElementById("app").textContent) && doc.querySelectorAll("#app tbody tr").length === 6);
   dom.window.close();
 
   dom = await open("edit.html", { search: "?t=" + mtok }); doc = dom.window.document;
@@ -319,8 +319,70 @@ const D = (c) => c.repeat(24);
   ok("a session deleted on the server is cleared from the phone", /expired/.test(dom.window.document.getElementById("box").textContent) && dom.window.localStorage.getItem("km-session") === null); dom.window.close();
   ok("no phone numbers stored after sign-ins", ![A, M, N, M2, M3, M4, FAN].some((n) => JSON.stringify(store).includes(n)));
 
+  section("13. Demo account (practice league on the phone)");
+  dom = await open("demo.html"); doc = dom.window.document;
+  const demoOf = () => JSON.parse(dom.window.localStorage.getItem("km-demo") || "null");
+  const demoText = () => doc.getElementById("status").textContent;
+  const msg = () => doc.getElementById("msg").textContent;
+  const clickId = (id) => doc.getElementById(id).click();
+  ok("starts with no demo league", /No demo league yet/.test(demoText()) && doc.getElementById("work").hidden && doc.querySelector(".acct-admin").hidden);
+  clickId("start-sample");
+  ok("start from sample copies the 6 teams", demoOf() && Object.keys(demoOf().league.teams).length === 6 && demoOf().league.info.n === "My demo league" && /showing on the site/.test(demoText()) && !doc.getElementById("work").hidden);
+  ok("menu shows Manage demo league once a demo exists", !doc.querySelector(".acct-admin").hidden);
+  doc.getElementById("t-name").value = ""; clickId("t-add"); ok("empty team name refused", /Enter a team name/.test(msg()));
+  doc.getElementById("t-name").value = "Soweto <b>Hearts"; clickId("t-add");
+  doc.getElementById("t-name").value = "Soweto Hearts"; clickId("t-add");
+  const codes = Object.keys(demoOf().league.teams);
+  ok("teams added with unique codes and no markup", codes.length === 8 && new Set(codes).size === 8 && !/[<>]/.test(JSON.stringify(demoOf().league.teams)));
+  const soweto = codes.filter((c) => /Soweto/.test(demoOf().league.teams[c]));
+  doc.getElementById("f-home").value = "umz"; doc.getElementById("f-away").value = "umz"; doc.getElementById("f-date").value = "2027-03-06"; clickId("f-add");
+  ok("fixture needs two different teams", /two different teams/.test(msg()));
+  doc.getElementById("f-away").value = soweto[0]; doc.getElementById("f-date").value = "2020-01-04"; doc.getElementById("f-time").value = "15:00"; clickId("f-add");
+  ok("past kickoff refused", /already passed/.test(msg()));
+  doc.getElementById("f-date").value = "2027-03-06"; clickId("f-add");
+  const fxId = Object.keys(demoOf().fixtures).find((k) => demoOf().fixtures[k].away === soweto[0]);
+  ok("fixture saved with weekday label and kickoff", !!fxId && demoOf().fixtures[fxId].date === "Sat 6 Mar" && demoOf().fixtures[fxId].ko === Date.UTC(2027, 2, 6, 13, 0));
+  doc.getElementById("r-home").value = "umz"; doc.getElementById("r-away").value = soweto[0]; doc.getElementById("r-h").value = "3"; doc.getElementById("r-a").value = "1"; clickId("r-add");
+  const resId = Object.keys(demoOf().results).find((k) => demoOf().results[k].away === soweto[0]);
+  ok("result saved as verified and its fixture is cleared", !!resId && demoOf().results[resId].status === "verified" && !demoOf().fixtures[fxId]);
+  doc.getElementById("r-h").value = "x"; clickId("r-add"); ok("bad score refused", /Enter the goals/.test(msg()));
+  doc.getElementById("l-n").value = "Izzy Test League"; clickId("l-save"); ok("league name saved", demoOf().league.info.n === "Izzy Test League");
+  doc.getElementById("f-away").value = soweto[1]; doc.getElementById("f-home").value = "kwa"; doc.getElementById("f-date").value = "2027-03-07"; doc.getElementById("f-time").value = "13:00"; clickId("f-add");
+  const fx2 = Object.keys(demoOf().fixtures)[0];
+  const demoJson = JSON.stringify(demoOf());
+  dom.window.close();
+
+  dom = await open("league.html", { storage: { "km-demo": demoJson } }); doc = dom.window.document;
+  let appText = doc.getElementById("app").textContent;
+  ok("league page shows the demo league instead of live data", doc.querySelectorAll("#app tbody tr").length === 8 && /Soweto Hearts/.test(appText) && /Izzy Test League/.test(appText) && /viewing your demo league/.test(appText));
+  ok("sample banner is hidden while the demo is on", !/Showing the sample league/.test(appText));
+  const row = [...doc.querySelectorAll("#app tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent)).find((c) => /Umlazi Rovers/.test(c[0]));
+  ok("demo table counts the demo result", row && +row[6] >= 3);
+  await go(dom, "#match-" + fx2); doc.getElementById("ph").value = "2"; doc.getElementById("pa").value = "2"; doc.getElementById("pn").value = "Neo"; const predBefore = JSON.stringify(store.predictions);
+  await dom.window.sv(fx2); await sleep(30);
+  ok("demo predictions stay on the phone", /Saved on this phone: 2 - 2/.test(doc.getElementById("pm").textContent) && JSON.stringify(store.predictions) === predBefore);
+  dom.window.close();
+
+  dom = await open("league.html", { storage: { "km-demo": JSON.stringify(Object.assign(JSON.parse(demoJson), { on: false })) } }); doc = dom.window.document;
+  appText = doc.getElementById("app").textContent;
+  ok("switching the demo off brings back the real league", doc.querySelectorAll("#app tbody tr").length === 6 && !/viewing your demo league/.test(appText) && !/Soweto/.test(appText));
+  dom.window.close();
+  dom = await open("league.html", { fetchImpl: () => Promise.reject(new Error("offline")) }); doc = dom.window.document;
+  ok("with no demo and no connection the built-in sample still appears", /Showing the sample league/.test(doc.getElementById("app").textContent) && doc.querySelectorAll("#app tbody tr").length === 6 && !!doc.querySelector('#app a[href="demo.html"]'));
+  dom.window.close();
+
+  dom = await open("demo.html", { storage: { "km-demo": demoJson } }); doc = dom.window.document;
+  const sw = soweto[0]; doc.querySelector('[data-rt="' + sw + '"]').click();
+  ok("removing a team removes its fixtures and results", !demoOf().league.teams[sw] && !Object.values(demoOf().results).some((r) => r.away === sw || r.home === sw) && !Object.values(demoOf().fixtures).some((f) => f.away === sw || f.home === sw));
+  clickId("demo-toggle"); ok("toggle switches the demo off", demoOf().on === false && /switched off/.test(demoText()));
+  clickId("delete-demo"); ok("delete needs a second tap", demoOf() !== null && /Tap again/.test(doc.getElementById("delete-demo").textContent));
+  clickId("delete-demo"); ok("second tap deletes the demo league", dom.window.localStorage.getItem("km-demo") === null && /No demo league yet/.test(demoText()) && doc.querySelector(".acct-admin").hidden);
+  clickId("start-empty"); ok("start empty gives a league with no teams", Object.keys(demoOf().league.teams).length === 0 && /Add at least one team/.test(demoText()));
+  dom.window.close();
+  dom = await open("signin.html"); ok("sign-in page offers the demo account", !!dom.window.document.querySelector('a[href="demo.html"].btn')); dom.window.close();
+
   section("9. Site files");
-  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "signin.html", "KickOff-Intelligence/index.html"], missing = new Set();
+  const pages = ["index.html", "league.html", "privacy.html", "404.html", "edit.html", "signin.html", "demo.html", "KickOff-Intelligence/index.html"], missing = new Set();
   pages.forEach((f) => {
     const s = fs.readFileSync(ROOT + "/" + f, "utf8");
     ok(f + " has title, viewport, one h1", /<title>.+<\/title>/.test(s) && /viewport-fit=cover/.test(s) && (s.replace(/<script[\s\S]*?<\/script>/g, "").match(/<h1/g) || []).length <= 1);

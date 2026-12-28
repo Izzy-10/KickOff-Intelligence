@@ -150,3 +150,10 @@ a.brand{display:block;line-height:0}
 .md{flex:1;padding:9px 6px;font:500 14px "DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .md[aria-pressed="true"]{border-color:var(--hl);color:var(--hl)}
 .menu nav a.acct{font-weight:500;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
+
+button.ghostb{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.list{list-style:none;padding:0;margin:10px 0 0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.list button{padding:6px 10px;font-size:14px;flex:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}

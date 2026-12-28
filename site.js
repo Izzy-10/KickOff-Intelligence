@@ -43,6 +43,9 @@
   function account() {
     var s = session(), a = document.querySelector(".acct"), e = document.querySelector(".acct-edit");
     if (a) { a.setAttribute("href", base + "signin.html"); a.textContent = s ? "Signed in: " + label(s) : "Sign in"; }
+    var d = null; try { d = JSON.parse(get("km-demo") || "null"); } catch (x) {}
+    var ad = document.querySelector(".acct-admin");
+    if (ad) { ad.hidden = !d; ad.setAttribute("href", base + "demo.html"); }
     if (e) { e.hidden = !(s && (s.role === "manager" || s.role === "admin")); e.setAttribute("href", base + "edit.html"); }
   }
   account();
