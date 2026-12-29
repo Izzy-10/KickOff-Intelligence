@@ -149,7 +149,6 @@ a.brand{display:block;line-height:0}
 .mds{display:flex;gap:6px}
 .md{flex:1;padding:9px 6px;font:500 14px "DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .md[aria-pressed="true"]{border-color:var(--hl);color:var(--hl)}
-.menu nav a.acct{font-weight:500;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
 
 button.ghostb{background:transparent;color:var(--tx);border:1px solid var(--line)}
 .list{list-style:none;padding:0;margin:10px 0 0}
@@ -157,3 +156,14 @@ button.ghostb{background:transparent;color:var(--tx);border:1px solid var(--line
 .list button{padding:6px 10px;font-size:14px;flex:none}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row>*{flex:1;min-width:120px}
+
+[hidden]{display:none!important}
+details.start{margin:0 0 6px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#A8271F 0%,#001489 52%,#007749 100%);color:#FFFFFF}
+details.start summary{list-style:none;cursor:pointer;padding:13px 14px;font:700 15px "DM Sans",system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center}
+details.start summary::-webkit-details-marker{display:none}
+details.start summary::after{content:"+";font-size:20px;line-height:1}
+details.start[open] summary::after{content:"\2212"}
+.start-body{padding:0 8px 8px}
+.menu nav details.start a{color:#FFFFFF;background:rgba(255,255,255,.14);margin-top:6px;padding:11px 12px;border-radius:8px}
+.menu nav details.start a:hover{background:rgba(255,255,255,.26)}
+.menu nav details.start a[aria-current="page"]{color:#FFFFFF;font-weight:700}

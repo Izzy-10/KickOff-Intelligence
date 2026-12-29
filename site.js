@@ -52,7 +52,8 @@
   window.KM = { account: account };
 
   document.querySelectorAll(".menu").forEach(function (m) {
-    m.querySelectorAll("nav > a").forEach(function (a) { a.addEventListener("click", function () { m.removeAttribute("open"); }); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") m.removeAttribute("open"); });
+    function closeAll() { m.removeAttribute("open"); m.querySelectorAll("details.start").forEach(function (d) { d.removeAttribute("open"); }); }
+    m.querySelectorAll("nav a").forEach(function (a) { a.addEventListener("click", closeAll); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
   });
 })();
