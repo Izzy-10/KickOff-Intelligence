@@ -54,7 +54,7 @@
     if (health && health.env) {
       var missing = REQUIRED.filter(function (k) { return !health.env[k]; });
       add(!missing.length, "Vercel settings", missing.length ? "missing: " + missing.join(", ") : "all required settings are set");
-      var ai = health.env.AI_API_KEY && health.env.AI_MODEL; add(!!ai, "AI previews (optional)", ai ? "AI_API_KEY and AI_MODEL are set" : "AI_API_KEY or AI_MODEL not set, so fixtures save without a preview");
+      add(!!health.env.FIREBASE_API_KEY, "Email sign-in (optional)", health.env.FIREBASE_API_KEY ? "FIREBASE_API_KEY is set" : "FIREBASE_API_KEY not set, so email sign-in will say it is not set up yet"); var ai = health.env.AI_API_KEY && health.env.AI_MODEL; add(!!ai, "AI previews (optional)", ai ? "AI_API_KEY and AI_MODEL are set" : "AI_API_KEY or AI_MODEL not set, so fixtures save without a preview");
     }
     try {
       var lg = await get("league.html"), m = lg.text.match(/const DB_URL="([^"]+)"/);

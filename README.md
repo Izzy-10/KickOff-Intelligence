@@ -128,9 +128,9 @@ Format: `Sat 2 Jan 15:00`. The weekday must match the date and the bot checks it
 - The menu has an Appearance row. **System** follows the phone's light or dark setting and updates live. **Light** and **Dark** override it. The choice is saved on the phone, and the browser bar colour follows it.
 - It works together with the six colour themes, so any colour can be used in light or dark.
 
-## Sign in with WhatsApp
+## Sign up and sign in with WhatsApp
 
-No passwords. How it works:
+WhatsApp is the only way to sign up. There are no emails or passwords, and the first time someone sends `LOGIN` (or `SIGNUP`) their account is created automatically. How it works:
 
 1. The visitor taps **Sign in** (top of the menu) and then **Sign in with WhatsApp**, or sends `LOGIN` to the bot.
 2. The bot replies with a link that works once, for 10 minutes.
@@ -170,3 +170,36 @@ Good to know:
 ## Site check
 
 Open `https://YOUR-SITE.vercel.app/status.html` and tap **Run check**. It shows, in plain words, which pages and `api` functions are deployed, which Vercel settings are missing (names only, never the values), and whether the database is reachable. **Copy results** puts a plain-text summary on the clipboard to paste into a chat. `status.html` is a normal page, so it can sit at the repo root. `api/health.js` is the small function that reports which settings exist.
+
+## Menu: Getting started
+
+- The menu has a colourful **Getting started** button. Pressing it opens **Sign in**, **Edit my club** (managers and admins only) and **Manage demo league** (only once a demo league exists). They no longer sit loose in the menu.
+- Hidden links stay hidden. A global `[hidden]{display:none!important}` rule in `style.css` makes sure the menu styling can't show them by accident.
+
+## Adding people by hand in Firebase
+
+You never have to wait for anything to add a club manager. Two ways:
+
+1. **By WhatsApp (admins):** send the bot `MANAGER umz 27712345678`.
+2. **By hand in Firebase:** in the Realtime Database, Data tab, add a node at `private/invites/27712345678/club` with the value `umz` (the club code, then the number starting with 27). The first time that number messages the bot, it is linked to the club automatically and the invite, with the plain number, is deleted. If the console won't take a full path in one go, add `private`, then `invites`, then the number, then `club`, one level at a time.
+
+Where the codes come from:
+- **Club codes** (like `umz`) are chosen by you. They are the names of the entries under `league/teams` in Firebase, for example `umz: "Umlazi Rovers"`. AI is not involved.
+- **Sign-in and edit links** are made by the bot when someone sends `LOGIN` or `EDIT`. They are random, one-time and not AI.
+- **Admins** are the numbers in `ADMIN_NUMBERS` in Vercel. Add a number there and redeploy.
+- **Fans** sign up themselves with WhatsApp. They cannot, and need not, be added by hand.
+- Phone numbers are stored only as coded IDs, so you cannot type a number straight into `private/managers`. Use an invite instead.
+
+## Sign in with email (optional)
+
+WhatsApp stays the only way to **sign up**. Email is a second way to **sign in** for people who already have an account.
+
+- A signed-in person adds their email on the sign-in page. Firebase emails them a link, they tap it, and the email is linked to their account. After that they can sign in with a link sent to that email, with no password.
+- An email that is not linked gets a clear message telling the person to sign up with WhatsApp first, so email can never create an account.
+- Emails are stored only as coded IDs. A manager or admin keeps their role when they sign in by email. To cut someone off, delete their entry under `private/emails` in Firebase.
+
+Setup (one time):
+1. Firebase console, **Authentication**, **Get started**, **Sign-in method**: enable **Email/Password**, and turn on **Email link (passwordless sign-in)**.
+2. Authentication, **Settings**, **Authorized domains**: add `kick-off-mzansi.vercel.app`.
+3. Vercel: add `FIREBASE_API_KEY` with your Firebase Web API key (Project settings, General, Web API Key). Redeploy.
+4. `config.js` already holds the same public key for the pages. Remove it to hide email sign-in.
