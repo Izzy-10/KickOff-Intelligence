@@ -115,12 +115,22 @@ async function handleText(from, text) {
   const me = hash(from);
   const cmd = text.trim();
 
-  if (/^(login|sign ?in)$/i.test(cmd)) {
+  // Manual invites: an admin can type private/invites/<number>/club = <club code> in Firebase.
+  // The first time that number messages the bot, it is linked to the club and the plain number is deleted.
+  const invite = await dbGet(`private/invites/${from}`);
+  if (invite && invite.club && teams[invite.club]) {
+    await dbPut(`private/managers/${me}`, { club: invite.club });
+    await dbDelete(`private/invites/${from}`);
+  }
+
+  if (/^(login|sign ?in|sign ?up|register|join)$/i.test(cmd)) {
     const admin = ADMINS.includes(from);
     const mgr = admin ? null : await dbGet(`private/managers/${me}`);
+    const known = await dbGet(`private/users/${me}`);
+    if (!known) await dbPut(`private/users/${me}`, { created: Date.now() });
     const code = crypto.randomBytes(16).toString("hex");
     await dbPut(`private/logins/${code}`, { uid: me, role: admin ? "admin" : mgr ? "manager" : "fan", club: mgr ? mgr.club : null, exp: Date.now() + 10 * 60 * 1000 });
-    return reply(from, `Tap to sign in to KickOff Mzansi. The link works once, for 10 minutes:\n${process.env.SITE_URL}/signin.html?c=${code}`);
+    return reply(from, `${known ? "Tap to sign in to KickOff Mzansi." : "Welcome to KickOff Mzansi! Your account is ready. Tap to finish signing up."} The link works once, for 10 minutes:\n${process.env.SITE_URL}/signin.html?c=${code}`);
   }
 
   if (/^edit$/i.test(cmd)) {
@@ -223,7 +233,7 @@ async function handleText(from, text) {
 
   const m = cmd.match(/^(?:result\s+)?(.+?)\s+(\d{1,2})\s*[-:]\s*(\d{1,2})\s+(.+)$/i);
   if (!m) {
-    return reply(from, "KickOff Mzansi score bot.\nClub managers and admins can send a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo sign in on the website: LOGIN\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX\nAdmins add a fixture with: FIXTURE umz v ina Sat 2 Jan 15:00 (also FIXTURES, PREVIEW <code>, RESCHEDULE <code> Sat 9 Jan 15:00, CANCEL <code>)");
+    return reply(from, "KickOff Mzansi score bot.\nClub managers and admins can send a result like:\nUmlazi Rovers 2-1 KwaMashu Stars\n\nTo confirm someone else's result: CONFIRM <code>\nTo dispute one: DISPUTE <code>\nTo sign up or sign in on the website: LOGIN\nTo edit your club profile: EDIT\nAdmins add a manager with: MANAGER <club code> 27XXXXXXXXX\nAdmins add a fixture with: FIXTURE umz v ina Sat 2 Jan 15:00 (also FIXTURES, PREVIEW <code>, RESCHEDULE <code> Sat 9 Jan 15:00, CANCEL <code>)");
   }
   const home = findTeam(m[1], teams), away = findTeam(m[4], teams);
   if (!home || !away || home === away) {
