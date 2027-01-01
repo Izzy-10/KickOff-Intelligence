@@ -1,14 +1,22 @@
 const DB = process.env.FIREBASE_DB_URL;
 const SECRET = process.env.FIREBASE_DB_SECRET || "";
+const crypto = require("crypto");
+const ADMINS = (process.env.ADMIN_NUMBERS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const HASH_SALT = process.env.HASH_SALT || "kickoff-mzansi";
 const url = (p) => `${DB}/${p}.json${SECRET ? `?auth=${SECRET}` : ""}`;
 const get = async (p) => (await fetch(url(p))).json();
 const put = async (p, v) => fetch(url(p), { method: "PUT", body: JSON.stringify(v) });
 const clean = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").trim().slice(0, n);
+const identityHash = (number) => crypto.createHmac("sha256", HASH_SALT).update(String(number)).digest("hex").slice(0, 16);
 
 async function session(t) {
   if (!/^[a-f0-9]{32}$/.test(t || "")) return null;
   const s = (await get(`private/tokens/${t}`)) || (await get(`private/sessions/${t}`));
-  return s && s.exp > Date.now() ? s : null;
+  if (!s || s.exp <= Date.now()) return null;
+  if (!s.uid) return s;
+  const manager = await get(`private/managers/${s.uid}`);
+  const role = ADMINS.some((number) => identityHash(number) === s.uid) ? "admin" : manager ? "manager" : "fan";
+  return { ...s, role, club: role === "manager" ? manager.club || null : null };
 }
 
 module.exports = async (req, res) => {

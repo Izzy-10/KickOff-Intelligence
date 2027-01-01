@@ -38,11 +38,19 @@
 
   var brand = document.querySelector("a.brand");
   var base = ((brand && brand.getAttribute("href")) || "index.html").replace(/index\.html.*$/, "");
+  var topSignin = document.querySelector(".top-signin");
+  if (!topSignin && brand) {
+    topSignin = document.createElement("a");
+    topSignin.className = "top-signin";
+    topSignin.setAttribute("aria-label", "Sign in");
+    brand.insertAdjacentElement("afterend", topSignin);
+  }
   function session() { try { return JSON.parse(get(SESSION) || "null"); } catch (e) { return null; } }
   function label(s) { return s.role === "admin" ? "League admin" : s.role === "manager" ? "Manager" + (s.clubName ? ", " + s.clubName : "") : "Fan"; }
   function account() {
     var s = session(), a = document.querySelector(".acct"), e = document.querySelector(".acct-edit");
     if (a) { a.setAttribute("href", base + "signin.html"); a.textContent = s ? "Signed in: " + label(s) : "Sign in"; }
+    if (topSignin) { topSignin.setAttribute("href", base + "signin.html"); topSignin.textContent = s ? "Signed in" : "Sign in"; }
     var d = null; try { d = JSON.parse(get("km-demo") || "null"); } catch (x) {}
     var ad = document.querySelector(".acct-admin");
     if (ad) { ad.hidden = !d; ad.setAttribute("href", base + "demo.html"); }

@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "league": { ".read": true, ".write": false },
+    "fixtures": { ".read": true, ".write": false },
+    "results": { ".read": true, ".write": false },
+    "clubs": { ".read": true, ".write": false },
+    "predictions": { ".read": false, ".write": false },
+    "private": { ".read": false, ".write": false }
+  }
+}

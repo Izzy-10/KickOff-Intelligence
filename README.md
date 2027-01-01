@@ -194,12 +194,13 @@ Where the codes come from:
 
 WhatsApp stays the only way to **sign up**. Email is a second way to **sign in** for people who already have an account.
 
-- A signed-in person adds their email on the sign-in page. Firebase emails them a link, they tap it, and the email is linked to their account. After that they can sign in with a link sent to that email, with no password.
+- A signed-in person adds their email on the sign-in page. Firebase emails them a link, they tap it, and the email is linked to their account. They can sign in with an email link or email and password.
+- From the sign-in page, **Set or reset password** sends a Firebase password-reset link so a linked user can create or change their password.
 - An email that is not linked gets a clear message telling the person to sign up with WhatsApp first, so email can never create an account.
 - Emails are stored only as coded IDs. A manager or admin keeps their role when they sign in by email. To cut someone off, delete their entry under `private/emails` in Firebase.
 
 Setup (one time):
-1. Firebase console, **Authentication**, **Get started**, **Sign-in method**: enable **Email/Password**, and turn on **Email link (passwordless sign-in)**.
+1. Firebase console, **Authentication**, **Get started**, **Sign-in method**: enable **Email/Password** (including password sign-in) and turn on **Email link (passwordless sign-in)**.
 2. Authentication, **Settings**, **Authorized domains**: add `kick-off-mzansi.vercel.app`.
 3. Vercel: add `FIREBASE_API_KEY` with your Firebase Web API key (Project settings, General, Web API Key). Redeploy.
 4. `config.js` already holds the same public key for the pages. Remove it to hide email sign-in.

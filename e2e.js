@@ -1,9 +1,9 @@
 const fs = require("fs"), crypto = require("crypto"), { Readable } = require("stream");
 const { JSDOM } = require("jsdom");
-const ROOT = require("path").resolve(__dirname, "..");
+const ROOT = __dirname;
 Object.assign(process.env, { FIREBASE_DB_URL: "http://db", FIREBASE_DB_SECRET: "sekret", ADMIN_NUMBERS: "27700000001",
   WHATSAPP_PHONE_NUMBER_ID: "1", WHATSAPP_TOKEN: "t", WHATSAPP_VERIFY_TOKEN: "vt", WHATSAPP_APP_SECRET: "appsecret",
-  HASH_SALT: "test-salt", AI_API_KEY: "k", AI_MODEL: "m", SITE_URL: "https://site.test" });
+  HASH_SALT: "test-salt", FIREBASE_API_KEY: "test-api-key", AI_API_KEY: "k", AI_MODEL: "m", SITE_URL: "https://site.test" });
 
 // ---- in-memory Firebase + fake Meta + fake AI
 const store = JSON.parse(fs.readFileSync(ROOT + "/seed.json", "utf8"));
@@ -13,6 +13,14 @@ const dbGet = (p) => { let o = store; for (const k of ps(p)) { if (o == null || 
 const dbSet = (p, v) => { const a = ps(p); let o = store; a.slice(0, -1).forEach((k) => { if (o[k] == null || typeof o[k] !== "object") o[k] = {}; o = o[k]; }); if (v == null) delete o[a.at(-1)]; else o[a.at(-1)] = v; };
 const R = (b, ok = true, s = 200) => ({ ok, status: s, json: async () => b, text: async () => JSON.stringify(b) });
 global.fetch = async (url, o = {}) => {
+  if (url.startsWith("https://identitytoolkit.googleapis.com/")) {
+    const action = new URL(url).pathname.split(":").pop();
+    const body = JSON.parse(o.body || "{}");
+    if (action === "lookup" && body.idToken === "valid-email-token") return R({ users: [{ email: "fan@example.com", emailVerified: true }] });
+    if (action === "signInWithPassword" && body.email === "fan@example.com" && body.password === "correct-password") return R({ idToken: "valid-email-token" });
+    if (action === "sendOobCode" && body.requestType === "PASSWORD_RESET") return R({ email: body.email });
+    return R({ error: { message: "INVALID_LOGIN_CREDENTIALS" } }, false, 400);
+  }
   if (url.startsWith("http://db/")) {
     const u = new URL(url);
     if (u.searchParams.get("auth") !== "sekret") return R({ error: "denied" }, false, 401);
@@ -168,6 +176,7 @@ const D = (c) => c.repeat(24);
   const wrap = (x) => R(x.out, x.code < 400, x.code);
   const pageFetch = (url, o = {}) => (async () => {
     const u = new URL(url, SITE + "league.html");
+    if (u.hostname === "identitytoolkit.googleapis.com") return global.fetch(url, o);
     if (u.hostname === "kickoff-mzansi-default-rtdb.firebaseio.com") { const p = u.pathname.slice(1).replace(/\.json$/, ""); return publicRoots.has(ps(p)[0]) ? R(dbGet(p)) : R({ error: "Permission denied" }, false, 401); }
     if (u.pathname === "/api/session") return wrap((o.method || "GET") === "GET" ? await api(sess, "GET", null, Object.fromEntries(u.searchParams)) : await api(sess, "POST", JSON.parse(o.body)));
     if (u.pathname === "/api/predict") return wrap(await api(proxy, "POST", JSON.parse(o.body)));
@@ -177,7 +186,7 @@ const D = (c) => c.repeat(24);
     throw new Error("page fetch " + url);
   })();
   const open = async (file, { hash = "", search = "", fetchImpl = pageFetch, storage = {}, light = false } = {}) => {
-    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { Object.entries(storage).forEach(([k, v]) => w.localStorage.setItem(k, v)); w.matchMedia = (q) => ({ matches: light && /light/.test(q), addEventListener() {} }); w.fetch = fetchImpl; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; } });
+    const dom = new JSDOM(fs.readFileSync(ROOT + "/" + file, "utf8"), { url: SITE + file + search + hash, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { Object.entries(storage).forEach(([k, v]) => w.localStorage.setItem(k, v)); w.KM_CONFIG = { firebaseApiKey: "test-api-key", botNumber: "" }; w.matchMedia = (q) => ({ matches: light && /light/.test(q), addEventListener() {} }); w.fetch = fetchImpl; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; } });
     dom.window.eval(fs.readFileSync(ROOT + "/site.js", "utf8")); await sleep(80); return dom;
   };
   const go = async (dom, hash) => { dom.window.location.hash = hash; await sleep(60); return dom.window.document.getElementById("app").textContent; };
@@ -274,6 +283,22 @@ const D = (c) => c.repeat(24);
 
   section("12. Sign in with WhatsApp");
   const FAN = "27766666666";
+  const EMAIL = "fan@example.com";
+  const emailUID = crypto.createHmac("sha256", "test-salt").update(FAN).digest("hex").slice(0, 16);
+  const emailKey = crypto.createHmac("sha256", "test-salt").update(EMAIL).digest("hex").slice(0, 32);
+  dbSet("private/emails/" + emailKey, { uid: emailUID, exp: Date.now() + 86400000 });
+  dom = await open("signin.html"); doc = dom.window.document;
+  ok("top header has a visible Sign in button", /Sign in/.test(doc.querySelector(".top-signin").textContent) && doc.querySelector(".top-signin").getAttribute("href").endsWith("signin.html"));
+  ok("signed-out page offers password sign-in", !!doc.getElementById("pw-em") && !!doc.getElementById("pw-pass") && !!doc.getElementById("pw-login"));
+  doc.getElementById("pw-em").value = EMAIL; doc.getElementById("pw-pass").value = "correct-password"; doc.getElementById("pw-login").click(); await sleep(80);
+  ok("password sign-in exchanges a verified Firebase token for an app session", /You are signed in/.test(doc.getElementById("box").textContent) && JSON.parse(dom.window.localStorage.getItem("km-session") || "null").uid === emailUID);
+  dom.window.close();
+  dom = await open("signin.html"); doc = dom.window.document;
+  doc.getElementById("pw-em").value = EMAIL; doc.getElementById("pw-pass").value = "wrong-password"; doc.getElementById("pw-login").click(); await sleep(50);
+  ok("password sign-in reports invalid credentials", /email or password is incorrect/i.test(doc.getElementById("pw-msg").textContent));
+  doc.getElementById("pw-reset").click(); await sleep(50);
+  ok("password reset sends a Firebase password-reset request", /password setup\/reset link/i.test(doc.getElementById("pw-msg").textContent));
+  dom.window.close();
   h = await hook(FAN, "LOGIN"); const code = (h.text.match(/signin\.html\?c=([a-f0-9]{32})/) || [])[1];
   ok("LOGIN sends a one-time link", !!code && dbGet("private/logins/" + code).role === "fan");
   dom = await open("signin.html", { search: "?c=" + code }); doc = dom.window.document; await sleep(80);

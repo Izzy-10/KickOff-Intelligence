@@ -39,6 +39,12 @@
     var m = (j && j.error && j.error.message) || "";
     if (/INVALID_OOB_CODE|EXPIRED_OOB_CODE/.test(m)) return "This email link has expired or was already used. Ask for a new one.";
     if (/INVALID_EMAIL/.test(m)) return "That email address does not look right.";
+    if (/INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD/.test(m)) return "That email or password is incorrect.";
+    if (/WEAK_PASSWORD/.test(m)) return "Choose a password with at least 6 characters.";
+    if (/OPERATION_NOT_ALLOWED/.test(m)) return "This email sign-in method is disabled in Firebase Authentication.";
+    if (/INVALID_CONTINUE_URI|UNAUTHORIZED_DOMAIN|DOMAIN_NOT_ALLOWED/.test(m)) return "This site is not authorized for email links in Firebase. Add its domain to Firebase Authentication authorized domains.";
+    if (/API_KEY_INVALID|INVALID_API_KEY|KEY_INVALID/.test(m)) return "Firebase email sign-in is not configured correctly. Check the Firebase Web API key.";
+    if (/TOO_MANY_ATTEMPTS_TRY_LATER|QUOTA/.test(m)) return "Too many email requests. Wait a few minutes, then try again.";
     if (/TOO_MANY/.test(m)) return "Too many tries. Wait a few minutes and try again.";
     return "Could not send the email. Check the address and try again.";
   }
@@ -48,7 +54,7 @@
   }
   function emailBlock(purpose) {
     if (!API_KEY) return "";
-    var t = purpose === "link" ? ["Add your email", "Add an email so you can sign in without WhatsApp. We send a link, so there is still no password.", "Email me a link"] : ["Already signed up? Use your email", "If you added your email after signing up with WhatsApp, we will email you a sign-in link.", "Email me a sign-in link"];
+    var t = purpose === "link" ? ["Sign in with email", "Add an email to sign in without WhatsApp. We will email you a secure sign-in link.", "Send email sign-in link"] : ["Sign in with email", "Enter the email you linked to your account. We will email you a secure sign-in link.", "Send email sign-in link"];
     return '<div class="card" style="margin-top:16px"><h3>' + t[0] + '</h3><p>' + t[1] + '</p><label for="em">Email address</label><input id="em" type="email" inputmode="email" autocomplete="email" maxlength="120"><div class="btns"><button type="button" id="em-send">' + t[2] + '</button></div><p id="em-msg" aria-live="polite"></p></div>';
   }
   function bindEmail(purpose) {
@@ -57,16 +63,50 @@
       var em = document.getElementById("em").value.trim().toLowerCase(), msg = document.getElementById("em-msg");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg.className = "err"; msg.textContent = "Enter a valid email address."; return; }
       b.disabled = true;
-      fb("sendOobCode", { requestType: "EMAIL_SIGNIN", email: em, continueUrl: new URL("signin.html?via=email", location.href).href, canHandleCodeInApp: true })
+      fb("sendOobCode", { requestType: "EMAIL_SIGNIN", email: em, continueUrl: new URL("signin.html?via=email&purpose=" + encodeURIComponent(purpose), location.href).href, canHandleCodeInApp: true })
         .then(function () { try { localStorage.setItem(PEND, JSON.stringify({ email: em, purpose: purpose })); } catch (e) {} msg.className = "ok"; msg.textContent = "Check your email and tap the link. It opens this page."; })
         .catch(function (e) { msg.className = "err"; msg.textContent = e.message; })
         .then(function () { b.disabled = false; });
     });
   }
+  function passwordBlock() {
+    if (!API_KEY) return "";
+    return '<div class="card" style="margin-top:16px"><h3>Sign in with email and password</h3><p>Use the email address linked to your WhatsApp account. If you have not set a password yet, use the reset link below to create one.</p><label for="pw-em">Email address</label><input id="pw-em" type="email" inputmode="email" autocomplete="email" maxlength="120"><label for="pw-pass">Password</label><input id="pw-pass" type="password" autocomplete="current-password" minlength="6" maxlength="128"><div class="btns"><button type="button" id="pw-login">Sign in with password</button><button type="button" id="pw-reset" class="ghostb">Set or reset password</button></div><p id="pw-msg" aria-live="polite"></p></div>';
+  }
+  function bindPassword() {
+    var login = document.getElementById("pw-login"), reset = document.getElementById("pw-reset");
+    if (!login || !reset) return;
+    var emailInput = document.getElementById("pw-em"), passwordInput = document.getElementById("pw-pass"), msg = document.getElementById("pw-msg");
+    function email() {
+      var value = emailInput.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) throw new Error("Enter a valid email address.");
+      return value;
+    }
+    login.addEventListener("click", function () {
+      var em;
+      try { em = email(); } catch (e) { msg.className = "err"; msg.textContent = e.message; return; }
+      if (!passwordInput.value) { msg.className = "err"; msg.textContent = "Enter your password."; return; }
+      login.disabled = true;
+      fb("signInWithPassword", { email: em, password: passwordInput.value, returnSecureToken: true })
+        .then(function (r) { return jpost("api/session", { idToken: r.idToken }); })
+        .then(function (s) { save(s); signedIn(s); })
+        .catch(function (e) { msg.className = "err"; msg.textContent = e.message || "Could not sign in with password."; })
+        .then(function () { login.disabled = false; });
+    });
+    reset.addEventListener("click", function () {
+      var em;
+      try { em = email(); } catch (e) { msg.className = "err"; msg.textContent = e.message; return; }
+      reset.disabled = true;
+      fb("sendOobCode", { requestType: "PASSWORD_RESET", email: em })
+        .then(function () { msg.className = "ok"; msg.textContent = "If this email has a linked account, Firebase will send a password setup/reset link."; })
+        .catch(function (e) { msg.className = "err"; msg.textContent = e.message || "Could not request a password reset."; })
+        .then(function () { reset.disabled = false; });
+    });
+  }
 
   function signedIn(s, note) {
     var edit = s.role === "manager" || s.role === "admin" ? '<a class="btn" href="edit.html">Edit my club</a>' : "";
-    var mail = !API_KEY ? "" : s.emailLinked ? '<div class="card" style="margin-top:16px"><h3>Email sign-in is on</h3><p>You can sign in with a link sent to your email.</p><div class="btns"><button type="button" id="em-off" class="ghostb">Remove my email</button></div></div>' : emailBlock("link");
+    var mail = !API_KEY ? "" : s.emailLinked ? '<div class="card" style="margin-top:16px"><h3>Email sign-in is on</h3><p>You can sign in with a link sent to your email, or use the password reset option to set a password.</p><div class="btns"><button type="button" id="em-off" class="ghostb">Remove my email</button></div></div>' : emailBlock("link");
     box.innerHTML = (note ? '<p class="ok">' + esc(note) + "</p>" : "") + '<div class="card"><h3>You are signed in</h3><p>' + who(s) + '</p><small>Your predictions now follow you to any phone you sign in on.</small></div><div class="btns">' + edit + '<a class="btn ghost" href="league.html">Open the league</a><button type="button" id="out" class="btn ghost">Sign out</button></div>' + mail;
     document.getElementById("out").addEventListener("click", function () {
       jpost("api/session", { signout: true, sid: s.sid }).catch(function () {}).then(function () { save(null); signedOut(); });
@@ -78,14 +118,20 @@
   function signedOut(msg) {
     var n = CFG.botNumber;
     var go = n ? '<div class="btns"><a class="btn" href="https://wa.me/' + esc(n) + '?text=LOGIN">Continue with WhatsApp</a></div>' : '<p>Send the word <b>LOGIN</b> to the KickOff Mzansi WhatsApp number.</p>';
-    box.innerHTML = (msg ? '<p class="err">' + esc(msg) + "</p>" : "") + '<div class="card"><h3>Sign up or sign in with WhatsApp</h3><p>WhatsApp is the only way to sign up. There is no password to remember.</p><ol class="rules"><li>Tap the button, or send <b>LOGIN</b> to the KickOff Mzansi WhatsApp number.</li><li>The bot replies with a link that works once, for 10 minutes. If it is your first time, your account is created automatically.</li><li>Tap the link and you are in.</li></ol>' + go + '</div>' + emailBlock("signin") + '<p class="fine">Signing up keeps your predictions on the fan leaderboard across phones, and lets club managers and admins edit their club profile.</p>';
+    box.innerHTML = (msg ? '<p class="err">' + esc(msg) + "</p>" : "") + '<div class="card"><h3>Sign in with WhatsApp</h3><p>WhatsApp is the only way to sign up or sign in. There is no password to remember.</p><ol class="rules"><li>Tap the button, or send <b>LOGIN</b> to the KickOff Mzansi WhatsApp number.</li><li>The bot replies with a link that works once, for 10 minutes. If it is your first time, your account is created automatically.</li><li>Tap the link and you are in.</li></ol>' + go + '</div>' + emailBlock("signin") + passwordBlock() + '<p class="fine">Signing up keeps your predictions on the fan leaderboard across phones, and lets club managers and admins edit their club profile.</p>';
     bindEmail("signin");
+    bindPassword();
   }
   function askEmail(next) {
-    box.innerHTML = '<div class="card"><h3>Confirm your email</h3><p>You opened the link on a different phone or browser, so please type the email address it was sent to.</p><label for="em2">Email address</label><input id="em2" type="email" inputmode="email" maxlength="120"><div class="btns"><button type="button" id="em2-go">Continue</button></div></div>';
-    document.getElementById("em2-go").addEventListener("click", function () { var v = document.getElementById("em2").value.trim().toLowerCase(); if (v) next(v); });
+    box.innerHTML = '<div class="card"><h3>Confirm your email</h3><p>You opened the link on a different phone or browser, so please type the email address it was sent to.</p><label for="em2">Email address</label><input id="em2" type="email" inputmode="email" autocomplete="email" maxlength="120"><div class="btns"><button type="button" id="em2-go">Continue</button></div><p id="em2-msg" aria-live="polite"></p></div>';
+    document.getElementById("em2-go").addEventListener("click", function () {
+      var v = document.getElementById("em2").value.trim().toLowerCase();
+      var msg = document.getElementById("em2-msg");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msg.className = "err"; msg.textContent = "Enter a valid email address."; return; }
+      next(v);
+    });
   }
-  function finishEmail(oob) {
+  function finishEmail(oob, purpose) {
     box.innerHTML = '<p class="sub">Checking your email link...</p>';
     var pend = null; try { pend = JSON.parse(localStorage.getItem(PEND) || "null"); } catch (e) {}
     function done() { try { localStorage.removeItem(PEND); history.replaceState(null, "", "signin.html"); } catch (e) {} }
@@ -97,11 +143,21 @@
         return jpost("api/session", { idToken: r.idToken }).then(function (res) { done(); save(res); signedIn(res); });
       }).catch(function (e) { done(); signedOut(e.message); });
     }
-    if (pend && pend.email) go(pend.email, pend.purpose); else askEmail(function (email) { go(email, "signin"); });
+    if (purpose === "link") {
+      if (pend && pend.email && pend.purpose === "link") go(pend.email, "link");
+      else askEmail(function (email) { go(email, "link"); });
+    } else if (purpose === "signin") {
+      if (pend && pend.email) go(pend.email, "signin");
+      else askEmail(function (email) { go(email, "signin"); });
+    } else if (pend && pend.email) {
+      go(pend.email, pend.purpose === "link" ? "link" : "signin");
+    } else {
+      askEmail(function (email) { go(email, "signin"); });
+    }
   }
 
-  var q = new URLSearchParams(location.search), code = q.get("c"), oob = q.get("oobCode");
-  if (oob && API_KEY) finishEmail(oob);
+  var q = new URLSearchParams(location.search), code = q.get("c"), oob = q.get("oobCode"), purpose = q.get("purpose");
+  if (oob && API_KEY) finishEmail(oob, purpose);
   else if (code) {
     box.innerHTML = '<p class="sub">Signing you in...</p>';
     jpost("api/session", { code: code })
